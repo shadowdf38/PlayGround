@@ -52,7 +52,7 @@ class PrayerNotificationManager {
     try {
       tzdata.initializeTimeZones();
       final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.name));
+      tz.setLocalLocation(tz.getLocation(zone.identifier));
       await _plugin.initialize(
         const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
