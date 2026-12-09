@@ -73,7 +73,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     } catch(e){if(mounted)setState(()=>message=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>busy=false);}
   }
-  String fmt(DateTime d)=>'\u0024{d.hour.toString().padLeft(2,'0')}:\u0024{d.minute.toString().padLeft(2,'0')}';
+  String fmt(DateTime d)=>"${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}";
   @override Widget build(BuildContext context){
     final now=DateTime.now();
     final next=times.where((x)=>x.key!='الشروق'&&x.value.isAfter(now)).firstOrNull;
@@ -102,7 +102,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
       const Text('الحساب مضبوط مبدئياً على طريقة رابطة العالم الإسلامي؛ راجع طريقة الحساب حسب بلدك أو الجهة الدينية المحلية.',style:TextStyle(fontSize:12,color:Colors.black54)),
     ]);
   }
-  String _duration(Duration d)=>'\u0024{d.inHours.toString().padLeft(2,'0')}:\u0024{(d.inMinutes%60).toString().padLeft(2,'0')}:\u0024{(d.inSeconds%60).toString().padLeft(2,'0')}';
+  String _duration(Duration d)=>"${d.inHours.toString().padLeft(2, '0')}:${(d.inMinutes%60).toString().padLeft(2, '0')}:${(d.inSeconds%60).toString().padLeft(2, '0')}";
 }
 
 class AdhkarPage extends StatefulWidget { const AdhkarPage({super.key}); @override State<AdhkarPage> createState()=>_AdhkarPageState(); }
@@ -128,4 +128,4 @@ class _AdhkarPageState extends State<AdhkarPage>{
 }
 
 class InfoPage extends StatelessWidget {const InfoPage({super.key}); @override Widget build(BuildContext context)=>const Center(child:Padding(padding:EdgeInsets.all(25),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.explore,size:85,color:green),Text('اتجاه القبلة',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),Text('سيتم تفعيل البوصلة بعد إضافة مستشعر الاتجاه واختبارها على الهاتف.',textAlign:TextAlign.center)])));}
-class SettingsPage extends StatelessWidget {const SettingsPage({super.key}); @override Widget build(BuildContext context)=>const ListView(padding:EdgeInsets.all(20),children:[Text('الإعدادات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),Card(child:ListTile(leading:Icon(Icons.gps_fixed),title:Text('الموقع التلقائي'),subtitle:Text('يتم تحديث الموقع عند فتح التطبيق أو العودة إليه'))),Card(child:ListTile(leading:Icon(Icons.volume_up),title:Text('الأذان'),subtitle:Text('إعداد اختيار صوت المؤذن قيد التطوير'))),Card(child:ListTile(leading:Icon(Icons.notifications),title:Text('التنبيهات'),subtitle:Text('سيتم تفعيل التنبيهات بعد اختبارها على الهاتف'))),Card(child:ListTile(leading:Icon(Icons.calculate),title:Text('طريقة الحساب'),subtitle:Text('رابطة العالم الإسلامي - قابلة للتغيير')))]);}
+class SettingsPage extends StatelessWidget {const SettingsPage({super.key}); @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[const Text('الإعدادات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),Card(child:ListTile(leading:const Icon(Icons.gps_fixed),title:const Text('الموقع التلقائي'),subtitle:const Text('يتم تحديث الموقع عند فتح التطبيق أو العودة إليه'))),Card(child:ListTile(leading:const Icon(Icons.volume_up),title:const Text('الأذان'),subtitle:const Text('إعداد اختيار صوت المؤذن قيد التطوير'))),Card(child:ListTile(leading:const Icon(Icons.notifications),title:const Text('التنبيهات'),subtitle:const Text('سيتم تفعيل التنبيهات بعد اختبارها على الهاتف'))),Card(child:ListTile(leading:const Icon(Icons.calculate),title:const Text('طريقة الحساب'),subtitle:const Text('رابطة العالم الإسلامي - قابلة للتغيير'))]);}
