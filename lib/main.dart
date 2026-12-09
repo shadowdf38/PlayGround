@@ -243,38 +243,39 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
   @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed)_locate();}
   Future<void> _locate() async {
     if (busy || !mounted) return;
-    setState(() { busy = true; message = 'جارٍ تحديد موقعك...'; });
+    setState(() { busy = true; message = 'جارٍ فحص GPS...'; });
     try {
-      // Refresh the service/permission state each time the app opens or resumes.
       if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('خدمة GPS مطفأة. فعّلها ثم اضغط تحديث الموقع؛ لا تحتاج لإغلاق التطبيق.');
+        throw Exception('GPS مطفأ. فعّله من الهاتف ثم اضغط تحديث الموقع.');
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception('اسمح للتطبيق باستعمال الموقع من إعدادات الهاتف.');
+        throw Exception('إذن الموقع غير مفعّل. اسمح للتطبيق بالوصول للموقع من الإعدادات.');
       }
 
-      // A cached fix makes first launch responsive while the GPS obtains a fresh fix.
+      // Apply a cached fix immediately; never leave the page waiting for GPS.
       Position? cached;
       try { cached = await Geolocator.getLastKnownPosition(); } catch (_) {}
-      if (cached != null) await _applyPosition(cached);
+      if (cached != null) {
+        await _applyPosition(cached);
+        if (mounted) setState(() => message = 'آخر موقع محفوظ — نتحقق من موقعك الحالي...');
+      }
 
       Position? fresh;
       try {
         fresh = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.best,
-            timeLimit: Duration(seconds: 45),
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 12),
           ),
         );
       } catch (_) {
-        // Retry with balanced accuracy: some phones take longer to obtain a high-accuracy fix.
         try {
           fresh = await Geolocator.getCurrentPosition(
             locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: Duration(seconds: 25),
+              accuracy: LocationAccuracy.low,
+              timeLimit: Duration(seconds: 8),
             ),
           );
         } catch (_) {}
@@ -282,11 +283,11 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
       if (fresh != null) {
         await _applyPosition(fresh);
         _watchLocation();
-      } else if (cached == null) {
-        throw Exception('لم نتمكن من تحديد موقعك بعد. تأكد من تفعيل GPS والإنترنت ثم اضغط إعادة المحاولة.');
-      } else {
-        if (mounted) setState(() => message = 'نعرض آخر موقع محفوظ مؤقتاً؛ جارٍ انتظار تحديث GPS.');
+      } else if (cached != null) {
+        if (mounted) setState(() => message = 'الموقع محفوظ وصالح مؤقتاً؛ تعذّر تحديث GPS الآن. اضغط تحديث لاحقاً.');
         _watchLocation();
+      } else {
+        throw Exception('لم يصل GPS للموقع خلال 20 ثانية. تأكد من تفعيل الموقع ودقة Google ثم أعد المحاولة.');
       }
     } catch (e) {
       if (mounted) setState(() => message = e.toString().replaceFirst('Exception: ', ''));
@@ -351,51 +352,155 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     ).listen((pos){_applyPosition(pos);},onError:(_){});
   }
   String fmt(DateTime d)=>"${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}";
-  @override Widget build(BuildContext context){
-    final now=DateTime.now();
-    final next=times.where((x)=>x.key!='الشروق'&&x.value.isAfter(now)).firstOrNull;
-    final countdown=next==null?'سيتم تحديث الصلاة القادمة غداً':_duration(next.value.difference(now));
-    return ListView(padding:const EdgeInsets.all(18),children:[
-      const Text('تطبيق الصلوات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),
-      const SizedBox(height:12),
-      ValueListenableBuilder<String>(valueListenable: clockStyle, builder: (context, style, _) => ClockCard(style: style, now: now)),
-      const SizedBox(height:12),
-      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(22)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('موقعك الحالي',style:TextStyle(color:Colors.white70)),
-        Text(city,style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.bold)),
-        const SizedBox(height:8),Text(message,style:const TextStyle(color:Colors.white70)),
-        Align(alignment:Alignment.centerLeft,child:IconButton(onPressed:busy?null:_locate,icon:busy?const CircularProgressIndicator(color:gold):const Icon(Icons.my_location,color:gold),tooltip:'تحديث الموقع')),
-      ])),
-      const SizedBox(height:18),
-      if(next!=null) Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:dark,borderRadius:BorderRadius.circular(20)),child:Column(children:[
-        const Text('الصلاة القادمة',style:TextStyle(color:Colors.white70)),
-        Text(next.key,style:const TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.bold)),
-        Text(fmt(next.value),style:const TextStyle(color:gold,fontSize:30,fontWeight:FontWeight.bold)),
-        Text('المتبقي: $countdown',style:const TextStyle(color:Colors.white70)),
-      ])),
-      const SizedBox(height:14),
-      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(14), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('تنبيهات الصلاة', style: TextStyle(fontWeight: FontWeight.bold, color: dark)),
-          const SizedBox(height: 5),
-          Text(reminderMessage, style: const TextStyle(fontSize: 13, color: Colors.black54)),
-          const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: FilledButton.icon(
-            onPressed: schedulingReminders ? null : _togglePrayerReminders,
-            icon: schedulingReminders ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(remindersEnabled ? Icons.notifications_off : Icons.notifications_active),
-            label: Text(schedulingReminders ? 'جارٍ الإعداد...' : (remindersEnabled ? 'إيقاف تنبيهات الصلاة' : 'تفعيل تنبيهات الصلاة')),
-          )),
-          const Text('تنبيهات محلية بصوت الإشعار الافتراضي للهاتف، وليست ملف أذان كامل. قد تتأخر قليلاً حسب وضع توفير الطاقة.', style: TextStyle(fontSize: 11, color: Colors.black54)),
-        ]))),
-      const SizedBox(height:18),
-      const Text('مواقيت الصلاة اليوم',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:dark)),
-      const SizedBox(height:8),
-      if(times.isEmpty) const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('فعّل GPS واسمح بالموقع لعرض المواقيت الصحيحة.'))),
-      for(final t in times) Card(elevation:0,color:Colors.white,child:ListTile(leading:const Icon(Icons.access_time,color:green),title:Text(t.key),trailing:Text(fmt(t.value),style:const TextStyle(color:green,fontWeight:FontWeight.bold,fontSize:17)))),
-      const Text('الحساب مضبوط مبدئياً على طريقة رابطة العالم الإسلامي؛ راجع طريقة الحساب حسب بلدك أو الجهة الدينية المحلية.',style:TextStyle(fontSize:12,color:Colors.black54)),
-    ]);
+  @override Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final next = times.where((x) => x.key != 'الشروق' && x.value.isAfter(now)).firstOrNull;
+    final countdown = next == null ? 'غداً بإذن الله' : _duration(next.value.difference(now));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+      children: [
+        Row(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF0B725C), dark]),
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [BoxShadow(color: dark.withValues(alpha: .22), blurRadius: 12, offset: const Offset(0, 5))],
+            border: Border.all(color: gold.withValues(alpha: .8))),
+            child: const Icon(Icons.mosque_rounded, color: gold, size: 27)),
+          const SizedBox(width: 12),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('الصَّلَوَات', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: dark, letterSpacing: .4)),
+            Text('رفيقك إلى الصلاة والطمأنينة', style: TextStyle(fontSize: 12, color: Colors.black54)),
+          ])),
+          IconButton(onPressed: busy ? null : _locate, tooltip: 'تحديث الموقع',
+            icon: Icon(Icons.my_location_rounded, color: busy ? Colors.grey : green)),
+        ]),
+        const SizedBox(height: 18),
+        ValueListenableBuilder<String>(valueListenable: clockStyle,
+          builder: (context, style, _) => ClockCard(style: style, now: now)),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+              colors: [Color(0xFF0B705B), Color(0xFF063F35), Color(0xFF032C26)]),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: gold.withValues(alpha: .75), width: 1.2),
+            boxShadow: [BoxShadow(color: dark.withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 10)),
+              const BoxShadow(color: Color(0x33FFFFFF), blurRadius: 1, offset: Offset(0, -2))],
+          ),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('موقعك الحالي', style: TextStyle(color: Color(0xFFD9E8E2), fontSize: 13)),
+              const SizedBox(height: 5),
+              Text(city, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(message, style: const TextStyle(color: Color(0xFFD2E1DC), fontSize: 12, height: 1.5)),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: busy ? null : _locate,
+                style: OutlinedButton.styleFrom(foregroundColor: gold, side: const BorderSide(color: gold)),
+                icon: busy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: gold))
+                  : const Icon(Icons.gps_fixed_rounded, size: 17),
+                label: Text(busy ? 'جارٍ التحديد...' : 'تحديث الموقع'),
+              ),
+            ])),
+            const SizedBox(width: 8),
+            Container(width: 86, height: 86,
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                gradient: const RadialGradient(colors: [Color(0xFFFFE9AD), Color(0xFFD3A94F), Color(0xFF8C682B)]),
+                border: Border.all(color: const Color(0xFFFFF0C8), width: 2),
+                boxShadow: [BoxShadow(color: gold.withValues(alpha: .38), blurRadius: 20, spreadRadius: 2, offset: const Offset(0, 7)),
+                  const BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 5))]),
+              child: const Icon(Icons.location_on_rounded, color: dark, size: 45)),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        if (next != null) Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFFAE9BC), Color(0xFFE4C77D)],
+              begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white, width: 1.5),
+            boxShadow: [BoxShadow(color: gold.withValues(alpha: .25), blurRadius: 18, offset: const Offset(0, 8))],
+          ),
+          child: Row(children: [
+            const Icon(Icons.auto_awesome_rounded, color: dark, size: 32),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('الصلاة القادمة', style: TextStyle(color: dark, fontSize: 13)),
+              Text(next.key, style: const TextStyle(color: dark, fontSize: 23, fontWeight: FontWeight.w900)),
+              Text(fmt(next.value), style: const TextStyle(color: dark, fontSize: 17, fontWeight: FontWeight.bold)),
+            ])),
+            Column(children: [
+              const Text('المتبقي', style: TextStyle(color: dark, fontSize: 11)),
+              Text(countdown, style: const TextStyle(color: dark, fontSize: 15, fontWeight: FontWeight.w900)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 22),
+        const Text('مواقيت الصلاة', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: dark)),
+        const SizedBox(height: 10),
+        if (times.isEmpty) Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: const Color(0xFFEAF1EC), borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: green.withValues(alpha: .12))),
+          child: const Text('فعّل GPS واسمح بالوصول للموقع لعرض المواقيت الصحيحة.', textAlign: TextAlign.center,
+            style: TextStyle(color: dark, height: 1.6)),
+        ) else GridView.builder(
+          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          itemCount: times.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.35),
+          itemBuilder: (context, i) {
+            final t = times[i];
+            final active = next?.key == t.key;
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: active ? dark : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: active ? gold : const Color(0xFFE7E5DD), width: active ? 1.4 : 1),
+                boxShadow: [BoxShadow(color: dark.withValues(alpha: .07), blurRadius: 10, offset: const Offset(0, 4))],
+              ),
+              child: Row(children: [
+                Icon(Icons.access_time_filled_rounded, size: 19, color: active ? gold : green),
+                const SizedBox(width: 8),
+                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.key, style: TextStyle(color: active ? Colors.white70 : Colors.black54, fontSize: 12)),
+                    Text(fmt(t.value), style: TextStyle(color: active ? gold : dark, fontSize: 17, fontWeight: FontWeight.w900)),
+                  ])),
+              ]),
+            );
+          },
+        ),
+        const SizedBox(height: 18),
+        Container(padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20),
+            boxShadow: [BoxShadow(color: dark.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, 4))]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('تنبيهات الصلاة', style: TextStyle(fontWeight: FontWeight.bold, color: dark, fontSize: 17)),
+            const SizedBox(height: 6),
+            Text(reminderMessage, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            const SizedBox(height: 10),
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+              onPressed: schedulingReminders ? null : _togglePrayerReminders,
+              icon: schedulingReminders ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(remindersEnabled ? Icons.notifications_off : Icons.notifications_active),
+              label: Text(schedulingReminders ? 'جارٍ الإعداد...' : (remindersEnabled ? 'إيقاف التنبيهات' : 'تفعيل تنبيهات الصلاة')),
+            )),
+            const Text('قد تتأخر التنبيهات قليلاً حسب إعدادات توفير الطاقة في الهاتف.',
+              style: TextStyle(fontSize: 11, color: Colors.black45)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        const Text('طريقة الحساب: رابطة العالم الإسلامي. يمكنك مراجعة الإعدادات المحلية حسب بلدك.',
+          style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.5)),
+      ],
+    );
   }
-  String _duration(Duration d)=>"${d.inHours.toString().padLeft(2, '0')}:${(d.inMinutes%60).toString().padLeft(2, '0')}:${(d.inSeconds%60).toString().padLeft(2, '0')}";
+  String _duration(Duration d) => "${d.inHours.toString().padLeft(2, '0')}:${(d.inMinutes % 60).toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}";
 }
 
 class AdhkarPage extends StatefulWidget { const AdhkarPage({super.key}); @override State<AdhkarPage> createState()=>_AdhkarPageState(); }
