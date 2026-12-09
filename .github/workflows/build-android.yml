@@ -58,7 +58,7 @@ jobs:
           cat > /tmp/alsalawat_build/android/app/src/main/res/values/strings.xml <<'EOF'
           <resources><string name="app_name">الصلوات</string></resources>
           EOF
-                    cat > /tmp/alsalawat_build/android/app/src/main/res/drawable/adhkar_widget_bg.xml <<'EOF'
+          cat > /tmp/alsalawat_build/android/app/src/main/res/drawable/adhkar_widget_bg.xml <<'EOF'
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
               <corners android:radius="22dp"/>
               <gradient android:startColor="#063F35" android:endColor="#08745D" android:angle="135"/>
@@ -147,30 +147,6 @@ jobs:
               }
           }
           EOF
-          python3 - <<'PY'
-          import re
-          p='/tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml'
-          s=open(p).read()
-          permissions = [
-              'android.permission.SYSTEM_ALERT_WINDOW',
-              'android.permission.FOREGROUND_SERVICE',
-              'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
-              'android.permission.POST_NOTIFICATIONS'
-          ]
-          for permission in permissions:
-              tag = '<uses-permission android:name="' + permission + '" />'
-              if permission not in s:
-                  s = re.sub(r'(<application\b)', tag + '\n    \1', s, count=1)
-          service = '''        <service android:name=".AdhkarOverlayService" android:exported="false"
-                   android:foregroundServiceType="specialUse">
-              <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                        android:value="User-enabled floating adhkar display" />
-          </service>
-      </application>'''
-          if '.AdhkarOverlayService' not in s:
-              s = s.replace('    </application>', service)
-          open(p,'w').write(s)
-          PY
           cat > /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat/MainActivity.kt <<'EOF'
           package com.example.alsalawat
           import android.content.Intent
