@@ -306,7 +306,21 @@ class _AdhkarPageState extends State<AdhkarPage>{
  };
  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
   const Text('الأذكار والتسبيح',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),
-  for(final entry in groups.entries) Card(color:Colors.white,elevation:0,child:ExpansionTile(title:Text(entry.key,style:const TextStyle(fontWeight:FontWeight.bold)),children:[for(final z in entry.value) Padding(padding:const EdgeInsets.fromLTRB(16,4,16,14),child:Text(z,style:const TextStyle(fontSize:17,height:1.8)))])),
+  for(final entry in groups.entries) Card(
+   color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 12),
+   child: Padding(padding: const EdgeInsets.all(16), child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+     Text(entry.key, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: dark)),
+     const SizedBox(height: 10),
+     for(final z in entry.value) Container(
+      margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(14)),
+      child: Text(z, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, height: 1.9, color: dark)),
+     ),
+    ],
+   )),
+  ),
   const SizedBox(height:12),
   Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(22)),child:Column(children:[
    const Text('عداد التسبيح',style:TextStyle(color:Colors.white,fontSize:20)),
