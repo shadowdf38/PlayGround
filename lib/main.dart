@@ -30,7 +30,6 @@ Future<void> _refreshAdhkarHomeWidget() async {
     await HomeWidget.saveWidgetData<String>('widget_title', 'ذِكرٌ يطمئن القلب');
     await HomeWidget.updateWidget(
       name: 'AdhkarWidgetProvider',
-      androidName: 'AdhkarWidgetProvider',
     );
   } catch (_) {
     // The widget can be refreshed the next time the app opens.
@@ -261,6 +260,23 @@ class SettingsPage extends StatelessWidget {
             leading: Icon(Icons.gps_fixed),
             title: Text('الموقع التلقائي'),
             subtitle: Text('يتم تحديث الموقع عند فتح التطبيق أو العودة إليه'),
+          ),
+        ),
+        Card(
+          color: Colors.white,
+          child: ListTile(
+            leading: const Icon(Icons.widgets, color: green),
+            title: const Text('أذكار على الشاشة الرئيسية'),
+            subtitle: const Text('أضف ويدجت الصلوات لتقرأ الذكر دون فتح التطبيق'),
+            trailing: const Icon(Icons.touch_app, color: gold),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('إضافة ويدجت الأذكار'),
+                content: const Text('ارجع إلى الشاشة الرئيسية للهاتف، واضغط مطولاً على مكان فارغ، ثم اختر الأدوات أو Widgets، وابحث عن «الصلوات» وأضف بطاقة الأذكار. تتبدل العبارة تلقائياً كل نصف ساعة تقريباً حسب تحديثات الشاشة.'),
+                actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
+              ),
+            ),
           ),
         ),
         const Card(
