@@ -1,473 +1,405 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter_compass/flutter_compass.dart';
-import 'package:home_widget/home_widget.dart';
-import 'package:adhan/adhan.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:geocoding/geocoding.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
-import 'package:timezone/timezone.dart' as tz;
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await _refreshAdhkarHomeWidget();
-  await PrayerNotificationManager.initialize();
-  runApp(const AlsalawatApp());
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  runApp(const A5damliApp());
 }
 
-const _homeAdhkar = <String>[
-  'سبحان الله وبحمده، سبحان الله العظيم.',
-  'أستغفر الله العظيم وأتوب إليه.',
-  'اللهم صل وسلم على نبينا محمد.',
-  'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد.',
-  'سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.',
-  'رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.',
-  'اللهم أعنّي على ذكرك وشكرك وحسن عبادتك.',
-  'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.',
-];
+class A5damliApp extends StatelessWidget {
+  const A5damliApp({super.key});
 
-Future<void> _refreshAdhkarHomeWidget() async {
-  try {
-    await HomeWidget.saveWidgetData<String>('adhkar_list', _homeAdhkar.join('||'));
-    await HomeWidget.saveWidgetData<String>('widget_title', 'ذِكرٌ يطمئن القلب');
-    await HomeWidget.updateWidget(
-      name: 'AdhkarWidgetProvider',
-    );
-  } catch (_) {
-    // The widget can be refreshed the next time the app opens.
-  }
-}
-const MethodChannel _overlayChannel = MethodChannel('alsalawat/overlay');
-
-class PrayerNotificationManager {
-  static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
-  static bool ready = false;
-
-  static Future<void> initialize() async {
-    try {
-      tzdata.initializeTimeZones();
-      final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.identifier));
-      await _plugin.initialize(
-        const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        ),
-      );
-      ready = true;
-    } catch (_) {
-      ready = false;
-    }
-  }
-
-  static Future<bool> requestPermission() async {
-    if (!ready) await initialize();
-    if (!ready) return false;
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    return await android?.requestNotificationsPermission() ?? true;
-  }
-
-  static Future<int> schedulePrayerReminders(double latitude, double longitude) async {
-    if (!ready) await initialize();
-    if (!ready) throw Exception('تعذر تهيئة خدمة التنبيهات أو المنطقة الزمنية.');
-    await _plugin.cancelAll();
-    final coords = Coordinates(latitude, longitude);
-    final params = CalculationMethod.muslim_world_league.getParameters()..madhab = Madhab.shafi;
-    const prayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
-    var scheduled = 0;
-    final now = DateTime.now();
-    for (var day = 0; day < 7; day++) {
-      final date = DateTime(now.year, now.month, now.day + day);
-      final prayers = PrayerTimes(coords, DateComponents(date.year, date.month, date.day), params);
-      final values = [prayers.fajr, prayers.dhuhr, prayers.asr, prayers.maghrib, prayers.isha];
-      for (var i = 0; i < values.length; i++) {
-        final when = values[i];
-        if (!when.isAfter(now)) continue;
-        await _plugin.zonedSchedule(
-          41000 + day * 10 + i,
-          'حان وقت صلاة ${prayerNames[i]}',
-          'حيّ على الصلاة، واجعل صلاتك في وقتها.',
-          tz.TZDateTime.from(when, tz.local),
-          const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'prayer_times_channel',
-              'تنبيهات مواقيت الصلاة',
-              channelDescription: 'تنبيه محلي عند دخول وقت الصلاة',
-              importance: Importance.max,
-              priority: Priority.high,
-            ),
-          ),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-        scheduled++;
-      }
-    }
-    return scheduled;
-  }
-
-  static Future<void> cancelPrayerReminders() => _plugin.cancelAll();
-}
-
-
-const green = Color(0xFF075B4B), dark = Color(0xFF063F35), gold = Color(0xFFD8B66A), cream = Color(0xFFF7F5EF);
-
-class AlsalawatApp extends StatelessWidget {
-  const AlsalawatApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'الصلوات', debugShowCheckedModeBanner: false,
-    theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: cream, colorScheme: ColorScheme.fromSeed(seedColor: green)),
-    home: const MainScreen());
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'A5damli',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFF5B45)),
+        scaffoldBackgroundColor: const Color(0xFF10172A),
+        fontFamily: null,
+      ),
+      home: const Directionality(textDirection: TextDirection.rtl, child: GameScreen()),
+    );
+  }
 }
 
-class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
-  @override State<MainScreen> createState() => _MainScreenState();
-}
-class _MainScreenState extends State<MainScreen> {
-  int tab = 0;
-  @override Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      body: SafeArea(child: IndexedStack(index: tab, children: const [PrayerPage(), AdhkarPage(), InfoPage(), SettingsPage()])),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v)=>setState(()=>tab=v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.access_time), label: 'الصلاة'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome), label: 'الأذكار'),
-          NavigationDestination(icon: Icon(Icons.explore), label: 'القبلة'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'الإعدادات'),
-        ]),
-    ));
+class FallingOrb {
+  double x;
+  double y;
+  double size;
+  double speed;
+  final Color color;
+  final bool good;
+  final int points;
+
+  FallingOrb({
+    required this.x,
+    required this.y,
+    required this.size,
+    required this.speed,
+    required this.color,
+    required this.good,
+    required this.points,
+  });
 }
 
-class PrayerPage extends StatefulWidget {
-  const PrayerPage({super.key});
-  @override State<PrayerPage> createState()=>_PrayerPageState();
-}
-class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
-  String city='لم يُحدد الموقع', message='نحتاج إذن الموقع لحساب المواقيت';
-  List<MapEntry<String,DateTime>> times=[];
-  bool busy=false;
-  bool remindersEnabled=false;
-  bool schedulingReminders=false;
-  String reminderMessage='تنبيهات الصلاة متوقفة';
-  Timer? ticker;
-  StreamSubscription<Position>? locationSub;
-  @override void initState(){super.initState(); _loadReminderPreference(); WidgetsBinding.instance.addObserver(this); ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState((){});}); _locate();}
-  @override void dispose(){WidgetsBinding.instance.removeObserver(this);ticker?.cancel();locationSub?.cancel();super.dispose();}
-  @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed)_locate();}
-  Future<void> _locate() async {
-    if(busy)return; setState(()=>busy=true);
-    try {
-      if(!await Geolocator.isLocationServiceEnabled()) throw Exception('فعّل خدمة الموقع GPS في هاتفك.');
-      var permission=await Geolocator.checkPermission();
-      if(permission==LocationPermission.denied) permission=await Geolocator.requestPermission();
-      if(permission==LocationPermission.denied || permission==LocationPermission.deniedForever) throw Exception('اسمح للتطبيق بالوصول إلى موقعك من إعدادات الهاتف.');
-      final pos=await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:25)));
-      await _applyPosition(pos);
-      _watchLocation();
-    } catch(e){if(mounted)setState(()=>message=e.toString().replaceFirst('Exception: ',''));}
-    finally{if(mounted)setState(()=>busy=false);}
-  }
-  Future<void> _applyPosition(Position pos) async {
-    var label='موقعك الحالي';
-    try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude); if(marks.isNotEmpty){final x=marks.first; final a=[x.locality,x.administrativeArea,x.country].where((v)=>v!=null&&v.trim().isNotEmpty).toSet(); if(a.isNotEmpty)label=a.join('، ');} } catch(_){}
-    final coords=Coordinates(pos.latitude,pos.longitude);
-    final params=CalculationMethod.muslim_world_league.getParameters();
-    params.madhab=Madhab.shafi;
-    final t=PrayerTimes.today(coords,params);
-    if(!mounted)return;
-    setState((){
-      city=label; message='تم تحديث الموقع والمواقيت تلقائياً';
-      times=[
-        MapEntry('الفجر',t.fajr),MapEntry('الشروق',t.sunrise),MapEntry('الظهر',t.dhuhr),
-        MapEntry('العصر',t.asr),MapEntry('المغرب',t.maghrib),MapEntry('العشاء',t.isha)
-      ];
-    });
-    if (remindersEnabled) {
-      try { await PrayerNotificationManager.schedulePrayerReminders(pos.latitude, pos.longitude); }
-      catch (_) { if (mounted) setState(() => reminderMessage='تعذر تحديث التنبيهات؛ افتح التطبيق وأعد المحاولة.'); }
-    }
-  }
-  Future<void> _loadReminderPreference() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    final enabled = prefs.getBool('prayer_reminders_enabled') ?? false;
-    setState(() => remindersEnabled = enabled);
-    if (enabled) _locate();
-  }
-  Future<void> _togglePrayerReminders() async {
-    if (schedulingReminders) return;
-    setState(() => schedulingReminders = true);
-    try {
-      if (remindersEnabled) {
-        await PrayerNotificationManager.cancelPrayerReminders();
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('prayer_reminders_enabled', false);
-        if (mounted) setState(() { remindersEnabled = false; reminderMessage = 'تم إيقاف تنبيهات الصلاة.'; });
-      } else {
-        if (times.isEmpty) throw Exception('حدد موقعك أولاً لتكون المواقيت صحيحة.');
-        final granted = await PrayerNotificationManager.requestPermission();
-        if (!granted) throw Exception('اسمح للتطبيق بإرسال الإشعارات من إعدادات الهاتف.');
-        final position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
-        final count = await PrayerNotificationManager.schedulePrayerReminders(position.latitude, position.longitude);
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('prayer_reminders_enabled', true);
-        if (mounted) setState(() { remindersEnabled = true; reminderMessage = 'تم إعداد $count تنبيهاً للأيام السبعة القادمة. يتم تحديثها عند فتح التطبيق.'; });
-      }
-    } catch (e) {
-      if (mounted) setState(() => reminderMessage = e.toString().replaceFirst('Exception: ', ''));
-    } finally { if (mounted) setState(() => schedulingReminders = false); }
-  }
-  void _watchLocation() {
-    locationSub?.cancel();
-    locationSub=Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(accuracy:LocationAccuracy.high,distanceFilter:1000),
-    ).listen((pos){_applyPosition(pos);},onError:(_){});
-  }
-  String fmt(DateTime d)=>"${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}";
-  @override Widget build(BuildContext context){
-    final now=DateTime.now();
-    final next=times.where((x)=>x.key!='الشروق'&&x.value.isAfter(now)).firstOrNull;
-    final countdown=next==null?'سيتم تحديث الصلاة القادمة غداً':_duration(next.value.difference(now));
-    return ListView(padding:const EdgeInsets.all(18),children:[
-      const Text('تطبيق الصلوات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),
-      const SizedBox(height:12),
-      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(22)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('موقعك الحالي',style:TextStyle(color:Colors.white70)),
-        Text(city,style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.bold)),
-        const SizedBox(height:8),Text(message,style:const TextStyle(color:Colors.white70)),
-        Align(alignment:Alignment.centerLeft,child:IconButton(onPressed:busy?null:_locate,icon:busy?const CircularProgressIndicator(color:gold):const Icon(Icons.my_location,color:gold),tooltip:'تحديث الموقع')),
-      ])),
-      const SizedBox(height:18),
-      if(next!=null) Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:dark,borderRadius:BorderRadius.circular(20)),child:Column(children:[
-        const Text('الصلاة القادمة',style:TextStyle(color:Colors.white70)),
-        Text(next.key,style:const TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.bold)),
-        Text(fmt(next.value),style:const TextStyle(color:gold,fontSize:30,fontWeight:FontWeight.bold)),
-        Text('المتبقي: $countdown',style:const TextStyle(color:Colors.white70)),
-      ])),
-      const SizedBox(height:14),
-      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(14), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('تنبيهات الصلاة', style: TextStyle(fontWeight: FontWeight.bold, color: dark)),
-          const SizedBox(height: 5),
-          Text(reminderMessage, style: const TextStyle(fontSize: 13, color: Colors.black54)),
-          const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: FilledButton.icon(
-            onPressed: schedulingReminders ? null : _togglePrayerReminders,
-            icon: schedulingReminders ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(remindersEnabled ? Icons.notifications_off : Icons.notifications_active),
-            label: Text(schedulingReminders ? 'جارٍ الإعداد...' : (remindersEnabled ? 'إيقاف تنبيهات الصلاة' : 'تفعيل تنبيهات الصلاة')),
-          )),
-          const Text('تنبيهات محلية بصوت الإشعار الافتراضي للهاتف، وليست ملف أذان كامل. قد تتأخر قليلاً حسب وضع توفير الطاقة.', style: TextStyle(fontSize: 11, color: Colors.black54)),
-        ]))),
-      const SizedBox(height:18),
-      const Text('مواقيت الصلاة اليوم',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:dark)),
-      const SizedBox(height:8),
-      if(times.isEmpty) const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('فعّل GPS واسمح بالموقع لعرض المواقيت الصحيحة.'))),
-      for(final t in times) Card(elevation:0,color:Colors.white,child:ListTile(leading:const Icon(Icons.access_time,color:green),title:Text(t.key),trailing:Text(fmt(t.value),style:const TextStyle(color:green,fontWeight:FontWeight.bold,fontSize:17)))),
-      const Text('الحساب مضبوط مبدئياً على طريقة رابطة العالم الإسلامي؛ راجع طريقة الحساب حسب بلدك أو الجهة الدينية المحلية.',style:TextStyle(fontSize:12,color:Colors.black54)),
-    ]);
-  }
-  String _duration(Duration d)=>"${d.inHours.toString().padLeft(2, '0')}:${(d.inMinutes%60).toString().padLeft(2, '0')}:${(d.inSeconds%60).toString().padLeft(2, '0')}";
+class GameScreen extends StatefulWidget {
+  const GameScreen({super.key});
+
+  @override
+  State<GameScreen> createState() => _GameScreenState();
 }
 
-class AdhkarPage extends StatefulWidget { const AdhkarPage({super.key}); @override State<AdhkarPage> createState()=>_AdhkarPageState(); }
-class _AdhkarPageState extends State<AdhkarPage>{
- int count=0;
- static const _counterKey='adhkar_tasbih_count';
- @override void initState(){super.initState(); _loadCount(); _refreshAdhkarHomeWidget();}
- Future<void> _loadCount() async {
-   final prefs=await SharedPreferences.getInstance();
-   if(!mounted)return;
-   setState(()=>count=prefs.getInt(_counterKey)??0);
- }
- Future<void> _saveCount(int value) async {
-   final prefs=await SharedPreferences.getInstance();
-   await prefs.setInt(_counterKey,value);
- }
- Future<void> _incrementCount() async {
-   final next=count+1;
-   setState(()=>count=next);
-   await _saveCount(next);
- }
- Future<void> _resetCount() async {
-   setState(()=>count=0);
-   await _saveCount(0);
- }
- final groups=<String,List<String>>{
-  'أذكار الصباح':['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
-  'أذكار المساء':['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
-  'أذكار بعد الصلاة':['أستغفر الله. (ثلاثاً)','اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.','سبحان الله (33)، والحمد لله (33)، والله أكبر (33).'],
-  'أذكار النوم والاستيقاظ':['باسمك اللهم أموت وأحيا.','الحمد لله الذي أحيانا بعدما أماتنا وإليه النشور.']
- };
- @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
-  const Text('الأذكار والتسبيح',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),
-  for(final entry in groups.entries) Card(color:Colors.white,elevation:0,child:ExpansionTile(title:Text(entry.key,style:const TextStyle(fontWeight:FontWeight.bold)),children:[for(final z in entry.value) Padding(padding:const EdgeInsets.fromLTRB(16,4,16,14),child:Text(z,style:const TextStyle(fontSize:17,height:1.8)))])),
-  const SizedBox(height:12),
-  Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(22)),child:Column(children:[
-   const Text('عداد التسبيح',style:TextStyle(color:Colors.white,fontSize:20)),
-   Text('$count',style:const TextStyle(color:gold,fontSize:48,fontWeight:FontWeight.bold)),
-   FilledButton(onPressed:_incrementCount,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:dark),child:const Text('سبّح')),
-   TextButton(onPressed:_resetCount,child:const Text('تصفير العداد',style:TextStyle(color:Colors.white))),
-  ]))
- ]);
-}
+class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
+  static const double basketWidth = 92;
+  static const double basketHeight = 44;
 
-class InfoPage extends StatefulWidget {
-  const InfoPage({super.key});
-  @override State<InfoPage> createState() => _InfoPageState();
-}
-class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
-  double? bearing;
-  double? heading;
-  String status = 'جارٍ تحديد موقعك...';
-  StreamSubscription<CompassEvent>? compassSub;
-  static const double kaabaLat = 21.4225;
-  static const double kaabaLon = 39.8262;
+  late AnimationController _ticker;
+  final math.Random _random = math.Random();
+  final List<FallingOrb> _orbs = [];
 
-  @override void initState() {
+  double _basketX = 0.5;
+  int _score = 0;
+  int _lives = 3;
+  int _combo = 0;
+  int _bestCombo = 0;
+  int _catchCount = 0;
+  bool _playing = false;
+  bool _paused = false;
+  bool _gameOver = false;
+  double _spawnTimer = 0;
+  double _elapsed = 0;
+  double _lastFrame = 0;
+  String _flash = '';
+  Color _flashColor = Colors.white;
+
+  @override
+  void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _startCompass();
-    _loadLocation();
+    _ticker = AnimationController(vsync: this, duration: const Duration(days: 1))
+      ..addListener(_update)
+      ..forward();
   }
-  @override void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    compassSub?.cancel();
+
+  @override
+  void dispose() {
+    _ticker.dispose();
     super.dispose();
   }
-  @override void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _loadLocation();
-  }
-  void _startCompass() {
-    compassSub?.cancel();
-    compassSub = FlutterCompass.events?.listen((event) {
-      if (!mounted) return;
-      setState(() => heading = event.heading);
+
+  void _startGame() {
+    setState(() {
+      _orbs.clear();
+      _score = 0;
+      _lives = 3;
+      _combo = 0;
+      _bestCombo = 0;
+      _catchCount = 0;
+      _elapsed = 0;
+      _spawnTimer = 0;
+      _basketX = 0.5;
+      _playing = true;
+      _paused = false;
+      _gameOver = false;
+      _flash = '';
     });
   }
-  Future<void> _loadLocation() async {
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('فعّل GPS لمعرفة اتجاه القبلة.');
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception('اسمح للتطبيق باستعمال الموقع.');
-      }
-      final p = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)),
-      );
-      final lat1 = p.latitude * math.pi / 180;
-      final lat2 = kaabaLat * math.pi / 180;
-      final dLon = (kaabaLon - p.longitude) * math.pi / 180;
-      final y = math.sin(dLon);
-      final x = math.cos(lat1) * math.tan(lat2) - math.sin(lat1) * math.cos(dLon);
-      final angle = (math.atan2(y, x) * 180 / math.pi + 360) % 360;
-      if (mounted) setState(() { bearing = angle; status = 'وجّه السهم نحو القبلة'; });
-    } catch (e) {
-      if (mounted) setState(() => status = e.toString().replaceFirst('Exception: ', ''));
-    }
+
+  void _togglePause() {
+    if (!_playing) return;
+    setState(() => _paused = !_paused);
   }
-  @override Widget build(BuildContext context) {
-    final ready = bearing != null && heading != null;
-    final rotation = ready ? (bearing! - heading!) * math.pi / 180 : 0.0;
-    return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
-      mainAxisSize: MainAxisSize.min, children: [
-        const Text('اتجاه القبلة', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: dark)),
-        const SizedBox(height: 14),
-        Text(status, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
-        const SizedBox(height: 28),
-        Container(width: 250, height: 250,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: gold, width: 5)),
-          child: Stack(alignment: Alignment.center, children: [
-            const Positioned(top: 14, child: Text('شمال', style: TextStyle(color: dark, fontWeight: FontWeight.bold))),
-            if (ready) Transform.rotate(angle: rotation, child: const Icon(Icons.navigation, size: 115, color: green))
-            else const Icon(Icons.explore, size: 105, color: green),
+
+  void _update() {
+    if (!_playing || _paused || _gameOver) {
+      _lastFrame = _ticker.value * 86400000;
+      return;
+    }
+
+    final now = _ticker.value * 86400000;
+    final dt = _lastFrame == 0 ? 0.016 : ((now - _lastFrame) / 1000).clamp(0.0, 0.04);
+    _lastFrame = now;
+    _elapsed += dt;
+
+    _spawnTimer -= dt;
+    if (_spawnTimer <= 0) {
+      _spawnOrb();
+      final difficulty = (_elapsed / 30).clamp(0.0, 1.0);
+      _spawnTimer = 0.72 - difficulty * 0.32 + _random.nextDouble() * 0.24;
+    }
+
+    final difficulty = (_elapsed / 30).clamp(0.0, 1.5);
+    bool changed = false;
+    for (final orb in List<FallingOrb>.from(_orbs)) {
+      orb.y += (0.20 + difficulty * 0.08 + orb.speed) * dt;
+
+      final basketLeft = _basketX - basketWidth / 900;
+      final basketRight = _basketX + basketWidth / 900;
+      final caught = orb.y > 0.78 && orb.y < 0.88 && orb.x > basketLeft && orb.x < basketRight;
+
+      if (caught) {
+        _orbs.remove(orb);
+        if (orb.good) {
+          _combo++;
+          _bestCombo = math.max(_bestCombo, _combo);
+          _catchCount++;
+          final bonus = (_combo ~/ 5) * 2;
+          _score += orb.points + bonus;
+          _flash = '+${orb.points + bonus}  كومبو $_combo×';
+          _flashColor = const Color(0xFF57E389);
+        } else {
+          _combo = 0;
+          _lives--;
+          _flash = 'خدعة! خسرت حياة';
+          _flashColor = const Color(0xFFFF5B45);
+        }
+        changed = true;
+      } else if (orb.y > 1.02) {
+        _orbs.remove(orb);
+        if (orb.good) {
+          _combo = 0;
+          _lives--;
+          _flash = 'فاتك الكنز';
+          _flashColor = const Color(0xFFFFD166);
+        }
+        changed = true;
+      }
+    }
+
+    if (_lives <= 0) {
+      _lives = 0;
+      _playing = false;
+      _gameOver = true;
+    }
+
+    if (changed || _orbs.isNotEmpty) setState(() {});
+  }
+
+  void _spawnOrb() {
+    final isBad = _random.nextDouble() < (_elapsed > 18 ? 0.28 : 0.18);
+    final size = 34.0 + _random.nextDouble() * 12;
+    _orbs.add(FallingOrb(
+      x: 0.08 + _random.nextDouble() * 0.84,
+      y: -0.08,
+      size: size,
+      speed: _random.nextDouble() * 0.08,
+      color: isBad ? const Color(0xFFFF5B45) : (_random.nextBool() ? const Color(0xFFFFD166) : const Color(0xFF57E389)),
+      good: !isBad,
+      points: isBad ? 0 : (_random.nextDouble() < 0.12 ? 25 : 10),
+    ));
+  }
+
+  void _moveBasket(DragUpdateDetails details, BoxConstraints constraints) {
+    if (!_playing || _paused) return;
+    setState(() {
+      _basketX = (details.localPosition.dx / constraints.maxWidth).clamp(0.07, 0.93);
+    });
+  }
+
+  String get _rank {
+    if (_score >= 500) return 'أسطورة';
+    if (_score >= 260) return 'محترف';
+    if (_score >= 120) return 'مميز';
+    return 'مبتدئ';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF10172A),
+      body: SafeArea(
+        child: LayoutBuilder(builder: (context, constraints) {
+          return GestureDetector(
+            onPanUpdate: (d) => _moveBasket(d, constraints),
+            onTapDown: (d) {
+              if (!_playing || _paused) return;
+              setState(() => _basketX = (d.localPosition.dx / constraints.maxWidth).clamp(0.07, 0.93));
+            },
+            child: Stack(
+              children: [
+                Positioned.fill(child: CustomPaint(painter: _GridPainter(_elapsed))),
+                Column(
+                  children: [
+                    _buildHeader(),
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          ..._orbs.map((orb) => Positioned(
+                                left: orb.x * constraints.maxWidth - orb.size / 2,
+                                top: orb.y * constraints.maxHeight,
+                                child: _buildOrb(orb),
+                              )),
+                          Positioned(
+                            left: _basketX * constraints.maxWidth - basketWidth / 2,
+                            bottom: 22,
+                            child: _buildBasket(),
+                          ),
+                          if (_flash.isNotEmpty)
+                            Positioned(
+                              top: constraints.maxHeight * 0.25,
+                              left: 0,
+                              right: 0,
+                              child: Center(child: AnimatedDefaultTextStyle(
+                                duration: const Duration(milliseconds: 180),
+                                style: TextStyle(color: _flashColor, fontSize: 20, fontWeight: FontWeight.w900, shadows: const [Shadow(blurRadius: 8, color: Colors.black)]),
+                                child: Text(_flash),
+                              )),
+                            ),
+                          if (_playing && _paused) _buildPauseOverlay(),
+                          if (!_playing && !_gameOver) _buildStartOverlay(),
+                          if (_gameOver) _buildGameOverOverlay(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      height: 78,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [Color(0xFF18243D), Color(0xFF10172A)]),
+        border: Border(bottom: BorderSide(color: Color(0x22FFFFFF))),
+      ),
+      child: Row(
+        children: [
+          Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('A5DAMLI', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+            Text('$_catchCount كنوز  •  رتبة $_rank', style: const TextStyle(color: Color(0xFF9DACCC), fontSize: 11)),
           ]),
-        ),
-        const SizedBox(height: 18),
-        if (bearing != null) Text('زاوية القبلة: ${bearing!.round()}°', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        if (heading == null) const Text('حرّك الهاتف بشكل رقم 8 لمعايرة البوصلة.', textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(onPressed: _loadLocation, icon: const Icon(Icons.my_location), label: const Text('تحديث الموقع')),
-        const Text('أبعد الهاتف عن المغناطيس والأجهزة المعدنية للحصول على قراءة أدق.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
-      ],
+          const Spacer(),
+          _stat('النقاط', '$_score', const Color(0xFFFFD166)),
+          const SizedBox(width: 12),
+          Row(children: List.generate(3, (i) => Padding(padding: const EdgeInsets.only(left: 3), child: Icon(Icons.favorite, size: 18, color: i < _lives ? const Color(0xFFFF5B45) : const Color(0xFF3A4358))))),
+          const SizedBox(width: 8),
+          IconButton(onPressed: _togglePause, icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded, color: Colors.white)),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(String label, String value, Color color) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Text(label, style: const TextStyle(color: Color(0xFF9DACCC), fontSize: 10)),
+      Text(value, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w900)),
+    ]);
+  }
+
+  Widget _buildOrb(FallingOrb orb) {
+    return Container(
+      width: orb.size,
+      height: orb.size,
+      decoration: BoxDecoration(
+        color: orb.color,
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: orb.color.withOpacity(.65), blurRadius: 14, spreadRadius: 1)],
+        gradient: RadialGradient(colors: [Colors.white.withOpacity(.95), orb.color, orb.color.withOpacity(.75)], stops: const [0.05, 0.35, 1]),
+      ),
+      child: Icon(orb.good ? Icons.auto_awesome_rounded : Icons.bolt_rounded, color: orb.good ? const Color(0xFF714F00) : Colors.white, size: orb.size * .44),
+    );
+  }
+
+  Widget _buildBasket() {
+    return Container(
+      width: basketWidth,
+      height: basketHeight,
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14), bottom: Radius.circular(24)),
+        gradient: const LinearGradient(colors: [Color(0xFF57E389), Color(0xFF20A76A)]),
+        border: Border.all(color: Colors.white.withOpacity(.65), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x6657E389), blurRadius: 18, offset: Offset(0, 6))],
+      ),
+      child: const Icon(Icons.shield_moon_rounded, color: Colors.white, size: 28),
+    );
+  }
+
+  Widget _buildStartOverlay() {
+    return Center(child: Container(
+      width: 300,
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      decoration: BoxDecoration(color: const Color(0xE918243D), borderRadius: BorderRadius.circular(28), border: Border.all(color: const Color(0x33FFFFFF)), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 30)]),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 74, height: 74, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFFD166), Color(0xFFFF8A65)])), child: const Icon(Icons.auto_awesome, size: 42, color: Color(0xFF10172A))),
+        const SizedBox(height: 16),
+        const Text('جمّع الكنوز', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        const Text('حرّك الدرع باللمس أو السحب. تجنب النيازك الحمراء!', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFBAC6DE), height: 1.5)),
+        const SizedBox(height: 20),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: _startGame, style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF5B45), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), child: const Text('ابدأ التحدي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)))),
+      ]),
+    );
+  }
+
+  Widget _buildPauseOverlay() {
+    return Container(color: const Color(0xCC10172A), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.pause_circle_filled_rounded, color: Color(0xFFFFD166), size: 74),
+      const SizedBox(height: 12),
+      const Text('متوقف مؤقتاً', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 18),
+      FilledButton.icon(onPressed: _togglePause, icon: const Icon(Icons.play_arrow), label: const Text('استمر'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF57E389), foregroundColor: const Color(0xFF10172A), padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14))),
+    ])));
+  }
+
+  Widget _buildGameOverOverlay() {
+    return Container(color: const Color(0xD410172A), child: Center(child: Container(
+      width: 300,
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(color: const Color(0xFF18243D), borderRadius: BorderRadius.circular(26), border: Border.all(color: const Color(0x33FFFFFF))),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD166), size: 66),
+        const SizedBox(height: 10),
+        const Text('انتهت الجولة', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 16),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          _stat('النقاط', '$_score', const Color(0xFFFFD166)),
+          _stat('أفضل كومبو', '$_bestCombo×', const Color(0xFF57E389)),
+        ]),
+        const SizedBox(height: 20),
+        SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _startGame, icon: const Icon(Icons.replay_rounded), label: const Text('العب مرة أخرى'), style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF5B45), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)))),
+      ]),
     )));
   }
 }
-class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
-  @override State<SettingsPage> createState() => _SettingsPageState();
-}
-class _SettingsPageState extends State<SettingsPage> {
-  bool overlayEnabled = false;
-  bool checking = false;
-  String overlayMessage = 'يمكن عرض ذكر صغير فوق التطبيقات بعد منح الإذن يدوياً.';
-  Future<void> _enableOverlay() async {
-    setState(() { checking = true; overlayMessage = 'جارٍ التحقق من إذن الظهور فوق التطبيقات...'; });
-    try {
-      final granted = await _overlayChannel.invokeMethod<bool>('hasOverlayPermission') ?? false;
-      if (!granted) {
-        await _overlayChannel.invokeMethod('requestOverlayPermission');
-        if (mounted) setState(() => overlayMessage = 'فعّل «السماح بالظهور فوق التطبيقات» ثم ارجع واضغط تشغيل الذكر العائم.');
-        return;
-      }
-      await _overlayChannel.invokeMethod('startOverlay');
-      if (mounted) setState(() { overlayEnabled = true; overlayMessage = 'الذكر العائم يعمل. يمكنك إيقافه من هنا.'; });
-    } on PlatformException catch (e) {
-      if (mounted) setState(() => overlayMessage = 'تعذر تشغيل الذكر العائم: ${e.message ?? "خطأ غير معروف"}');
-    } finally {
-      if (mounted) setState(() => checking = false);
+
+class _GridPainter extends CustomPainter {
+  final double time;
+  _GridPainter(this.time);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bg = Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF18243D), Color(0xFF10172A)]).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, bg);
+
+    final grid = Paint()..color = const Color(0x12FFFFFF)..strokeWidth = 1;
+    const spacing = 42.0;
+    final offset = (time * 8) % spacing;
+    for (double y = offset; y < size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
-  }
-  Future<void> _disableOverlay() async {
-    try {
-      await _overlayChannel.invokeMethod('stopOverlay');
-      if (mounted) setState(() { overlayEnabled = false; overlayMessage = 'تم إيقاف الذكر العائم.'; });
-    } on PlatformException catch (e) {
-      if (mounted) setState(() => overlayMessage = 'تعذر الإيقاف: ${e.message ?? ""}');
+    for (double x = 0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
     }
+
+    final glow = Paint()..color = const Color(0x08FF5B45);
+    canvas.drawCircle(Offset(size.width * .84, size.height * .18), 150, glow);
   }
-  @override Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('الإعدادات', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: dark)),
-      const Card(child: ListTile(leading: Icon(Icons.gps_fixed, color: green), title: Text('الموقع التلقائي'),
-        subtitle: Text('يتم تحديث الموقع عند فتح التطبيق أو العودة إليه. لا يُرسل موقعك إلى خادم خارجي.'))),
-      Card(color: Colors.white, child: ListTile(leading: const Icon(Icons.widgets, color: green),
-        title: const Text('أذكار على الشاشة الرئيسية'),
-        subtitle: const Text('أضف ويدجت الصلوات من قائمة Widgets في هاتفك.'),
-        trailing: const Icon(Icons.touch_app, color: gold),
-        onTap: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
-          title: const Text('إضافة ويدجت الأذكار'),
-          content: const Text('اضغط مطولاً على مكان فارغ في الشاشة الرئيسية، ثم اختر الأدوات أو Widgets، وابحث عن «الصلوات» وأضف بطاقة الأذكار.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
-        )))),
-      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [Icon(Icons.auto_awesome, color: green), SizedBox(width: 10), Text('الذكر العائم فوق التطبيقات', style: TextStyle(fontWeight: FontWeight.bold))]),
-          const SizedBox(height: 8), Text(overlayMessage, style: const TextStyle(height: 1.5)),
-          const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: FilledButton.icon(
-            onPressed: checking ? null : (overlayEnabled ? _disableOverlay : _enableOverlay),
-            icon: checking ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(overlayEnabled ? Icons.stop_circle : Icons.play_circle),
-            label: Text(checking ? 'يرجى الانتظار' : (overlayEnabled ? 'إيقاف الذكر العائم' : 'تفعيل الذكر العائم')),
-          )),
-          const Text('هذا الإذن اختياري، ويُستخدم فقط لإظهار بطاقة الذكر. يمكنك إيقافها متى شئت.', style: TextStyle(fontSize: 12, color: Colors.black54)),
-        ]))),
-      const Card(child: ListTile(leading: Icon(Icons.volume_up), title: Text('الأذان والتنبيهات'),
-        subtitle: Text('تنبيهات محلية لمواقيت الصلوات الخمس؛ تُضبط من صفحة الصلاة. صوت التنبيه الافتراضي للهاتف، وملف الأذان الكامل قيد الإضافة والاختبار.'))),
-      const Card(child: ListTile(leading: Icon(Icons.calculate), title: Text('طريقة الحساب'),
-        subtitle: Text('رابطة العالم الإسلامي - قابلة للتغيير.'))),
-      const Card(child: ListTile(leading: Icon(Icons.shield_outlined, color: green), title: Text('الخصوصية'),
-        subtitle: Text('لا يتطلب التطبيق حساباً، ولا يرسل إحداثيات GPS إلى خادم خارجي.'))),
-    ]);
-  }
+
+  @override
+  bool shouldRepaint(covariant _GridPainter oldDelegate) => true;
 }
