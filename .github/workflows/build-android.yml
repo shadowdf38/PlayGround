@@ -160,7 +160,7 @@ jobs:
           for permission in permissions:
               tag = '<uses-permission android:name="' + permission + '" />'
               if permission not in s:
-                  s = re.sub(r'(<application\\b)', tag + '\\n    \\1', s, count=1)
+                  s = re.sub(r'(<application\b)', tag + '\n    \1', s, count=1)
           service = '''        <service android:name=".AdhkarOverlayService" android:exported="false"
                    android:foregroundServiceType="specialUse">
               <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
