@@ -41,6 +41,13 @@ jobs:
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/raw
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Beautiful_adhan.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_beautiful.ogg
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Muslim_calling_to_prayer.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_classic.ogg
+          cat > /tmp/alsalawat_build/android/app/src/main/res/raw/keep.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources xmlns:tools="http://schemas.android.com/tools"
+              tools:keep="@raw/adhan_beautiful,@raw/adhan_classic" />
+          EOF
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_beautiful.ogg
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_classic.ogg
           cat > /tmp/alsalawat_build/android/app/src/main/res/values/launcher_colors.xml <<'EOF'
           <resources><color name="launcher_bg">#063F35</color></resources>
           EOF
@@ -332,6 +339,11 @@ jobs:
             echo "Android APK build failed after 5 attempts."
             exit 1
           fi
+          APK=/tmp/alsalawat_build/build/app/outputs/flutter-apk/app-release.apk
+          unzip -l "$APK" | grep -E 'res/raw/adhan_(beautiful|classic)\.ogg' >/dev/null || {
+            echo "ERROR: Adhan audio resources are missing from the APK."
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: alsalawat-android-apk
