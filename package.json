@@ -1,7 +1,0 @@
-{
-  "name": "a5damli",
-  "private": true,
-  "scripts": {
-    "build": "node build.js"
-  }
-}
