@@ -20,7 +20,108 @@ jobs:
           rm -rf /tmp/alsalawat_build/lib
           cp -r lib /tmp/alsalawat_build/lib
           sed -i '/<application/i\\    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' /tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml
-          cd /tmp/alsalawat_build
+          mkdir -p /tmp/alsalawat_build/android/app/src/main/res/layout /tmp/alsalawat_build/android/app/src/main/res/xml /tmp/alsalawat_build/android/app/src/main/res/drawable /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat
+          cat > /tmp/alsalawat_build/android/app/src/main/res/drawable/adhkar_widget_bg.xml <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <corners android:radius="22dp"/>
+              <gradient android:startColor="#063F35" android:endColor="#08745D" android:angle="135"/>
+              <stroke android:width="1dp" android:color="#D8B66A"/>
+          </shape>
+          EOF
+          cat > /tmp/alsalawat_build/android/app/src/main/res/layout/adhkar_widget.xml <<'EOF'
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent" android:layout_height="match_parent"
+              android:orientation="vertical" android:gravity="center" android:padding="16dp"
+              android:background="@drawable/adhkar_widget_bg">
+              <TextView android:id="@+id/widget_title" android:layout_width="match_parent"
+                  android:layout_height="wrap_content" android:text="ذِكرٌ يطمئن القلب"
+                  android:textColor="#E8CB83" android:textSize="14sp" android:textStyle="bold"
+                  android:gravity="center"/>
+              <TextView android:id="@+id/widget_adhkar" android:layout_width="match_parent"
+                  android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
+                  android:text="سبحان الله وبحمده، سبحان الله العظيم."
+                  android:textColor="#FFFFFF" android:textSize="18sp" android:lineSpacingExtra="5dp"
+                  android:fontFamily="serif" android:gravity="center"/>
+              <TextView android:id="@+id/widget_footer" android:layout_width="match_parent"
+                  android:layout_height="wrap_content" android:text="اضغط لفتح تطبيق الصلوات"
+                  android:textColor="#D8E9E3" android:textSize="11sp" android:gravity="center"/>
+          </LinearLayout>
+          EOF
+          cat > /tmp/alsalawat_build/android/app/src/main/res/xml/adhkar_widget_info.xml <<'EOF'
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp" android:minHeight="120dp"
+              android:targetCellWidth="3" android:targetCellHeight="2"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/adhkar_widget"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen"
+              android:description="@string/app_name"/>
+          EOF
+          cat > /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat/AdhkarWidgetProvider.kt <<'EOF'
+          package com.example.alsalawat
+
+          import android.app.PendingIntent
+          import android.appwidget.AppWidgetManager
+          import android.appwidget.AppWidgetProvider
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.widget.RemoteViews
+          import es.antonborri.home_widget.HomeWidgetPlugin
+          import java.util.Calendar
+
+          class AdhkarWidgetProvider : AppWidgetProvider() {
+              override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+                  val data = HomeWidgetPlugin.getData(context)
+                  val entries = (data.getString("adhkar_list", null) ?: "")
+                      .split("||").filter { it.isNotBlank() }
+                  val title = data.getString("widget_title", "ذِكرٌ يطمئن القلب") ?: "ذِكرٌ يطمئن القلب"
+                  val slot = Calendar.getInstance().get(Calendar.DAY_OF_YEAR) * 48 +
+                      Calendar.getInstance().get(Calendar.HOUR_OF_DAY) * 2 +
+                      Calendar.getInstance().get(Calendar.MINUTE) / 30
+                  val text = if (entries.isEmpty()) "سبحان الله وبحمده، سبحان الله العظيم."
+                      else entries[Math.floorMod(slot, entries.size)]
+                  for (id in ids) {
+                      val views = RemoteViews(context.packageName, R.layout.adhkar_widget).apply {
+                          setTextViewText(R.id.widget_title, title)
+                          setTextViewText(R.id.widget_adhkar, text)
+                          val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                          if (launch != null) {
+                              val pending = PendingIntent.getActivity(context, 0, launch,
+                                  PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                              setOnClickPendingIntent(R.id.widget_adhkar, pending)
+                              setOnClickPendingIntent(R.id.widget_title, pending)
+                          }
+                      }
+                      manager.updateAppWidget(id, views)
+                  }
+              }
+
+              companion object {
+                  fun refresh(context: Context) {
+                      val intent = Intent(context, AdhkarWidgetProvider::class.java).apply {
+                          action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                          putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS,
+                              AppWidgetManager.getInstance(context)
+                                  .getAppWidgetIds(ComponentName(context, AdhkarWidgetProvider::class.java)))
+                      }
+                      context.sendBroadcast(intent)
+                  }
+              }
+          }
+          EOF
+          python3 - <<'PY'
+          p='/tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          receiver='''        <receiver android:name=".AdhkarWidgetProvider" android:exported="true">
+                      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/adhkar_widget_info"/>
+                  </receiver>
+          '''
+          s=s.replace('    </application>', receiver+'    </application>')
+          open(p,'w').write(s)
+          PY
+                    cd /tmp/alsalawat_build
           flutter pub get
           find "$HOME/.pub-cache" -type f \( -name build.gradle -o -name build.gradle.kts \) -exec sed -i -E -e 's/(compileSdkVersion|compileSdk)[[:space:]]*=[[:space:]]*33/\1 = 36/g' -e 's/(compileSdkVersion|compileSdk)[[:space:]]+33/\1 36/g' -e 's/(compileSdkVersion|compileSdk)[[:space:]]*=[[:space:]]*flutter.compileSdkVersion/\1 = 36/g' -e 's/(compileSdkVersion|compileSdk)[[:space:]]+flutter.compileSdkVersion/\1 36/g' {} +
           flutter build apk --release
