@@ -123,6 +123,24 @@ class PrayerNotificationManager {
     return scheduled;
   }
 
+  static Future<void> previewSelectedAdhan() async {
+    if (!ready) await initialize();
+    if (!await requestPermission()) throw Exception('اسمح بالإشعارات لتجربة صوت الأذان.');
+    final soundName = adhanSoundLabels[selectedAdhanSound] ?? 'أذان هادئ';
+    await _plugin.show(
+      41999,
+      'تجربة صوت الأذان',
+      'هذا نموذج للصوت المختار: $soundName',
+      NotificationDetails(android: AndroidNotificationDetails(
+        'adhan_preview_$selectedAdhanSound', 'تجربة $soundName',
+        channelDescription: 'معاينة صوت الأذان المختار',
+        sound: RawResourceAndroidNotificationSound(selectedAdhanSound),
+        playSound: true, importance: Importance.max, priority: Priority.high,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+      )),
+    );
+  }
+
   static Future<void> cancelPrayerReminders() => _plugin.cancelAll();
 }
 
@@ -514,6 +532,8 @@ class _SettingsPageState extends State<SettingsPage> {
         DropdownButtonFormField<String>(value: selectedAdhanSound, decoration: const InputDecoration(labelText: 'صوت المؤذن', border: OutlineInputBorder()),
           items: adhanSoundLabels.entries.map((e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value))).toList(),
           onChanged: (value) async { if (value == null) return; selectedAdhanSound = value; final prefs = await SharedPreferences.getInstance(); await prefs.setString('adhan_sound', value); if (mounted) setState(() {}); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الصوت. أوقف التنبيهات ثم فعّلها مجدداً لتطبيقه.'))); }),
+        const SizedBox(height: 10),
+        SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () async { try { await PrayerNotificationManager.previewSelectedAdhan(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')))); } }, icon: const Icon(Icons.play_arrow), label: const Text('استمع للصوت'))),
         const SizedBox(height: 6), const Text('الصوت المختار يُستعمل في تنبيهات الصلاة. بعد تغييره، أعد تفعيل التنبيهات لتحديث المواعيد.', style: TextStyle(fontSize: 12, color: Colors.black54)),
       ]))),
       const Card(child: ListTile(leading: Icon(Icons.volume_up), title: Text('تنبيهات الصلاة'), subtitle: Text('تُفعّل من صفحة الصلاة، ويمكنك تغيير صوت الأذان من الإعدادات.'))),
