@@ -274,7 +274,7 @@ jobs:
           s=s.replace('    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
                       '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />')
           s=s.replace('    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />',
-                      '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />')
+                      '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />')
           s=s.replace('    </application>', '''        <service android:name=".AdhkarOverlayService" android:exported="false"
                  android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
