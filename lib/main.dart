@@ -278,7 +278,7 @@ class _SettingsPageState extends State<SettingsPage> {
       await _overlayChannel.invokeMethod('startOverlay');
       if (mounted) setState(() { overlayEnabled = true; overlayMessage = 'الذكر العائم يعمل. يمكنك إيقافه من هنا.'; });
     } on PlatformException catch (e) {
-      if (mounted) setState(() => overlayMessage = 'تعذر تشغيل الذكر العائم: ${e.message ?? 'خطأ غير معروف'}');
+      if (mounted) setState(() => overlayMessage = 'تعذر تشغيل الذكر العائم: ${e.message ?? "خطأ غير معروف"}');
     } finally {
       if (mounted) setState(() => checking = false);
     }
@@ -288,7 +288,7 @@ class _SettingsPageState extends State<SettingsPage> {
       await _overlayChannel.invokeMethod('stopOverlay');
       if (mounted) setState(() { overlayEnabled = false; overlayMessage = 'تم إيقاف الذكر العائم.'; });
     } on PlatformException catch (e) {
-      if (mounted) setState(() => overlayMessage = 'تعذر الإيقاف: ${e.message ?? ''}');
+      if (mounted) setState(() => overlayMessage = 'تعذر الإيقاف: ${e.message ?? ""}');
     }
   }
   @override Widget build(BuildContext context) {
