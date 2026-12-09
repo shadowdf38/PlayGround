@@ -272,6 +272,8 @@ jobs:
           p='/tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml'
           s=open(p).read()
           s=s.replace('    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+                      '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />')
+          s=s.replace('    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
                       '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />')
           s=s.replace('    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />',
                       '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />')
