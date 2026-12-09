@@ -19,9 +19,10 @@ jobs:
           cp pubspec.yaml /tmp/alsalawat_build/pubspec.yaml
           rm -rf /tmp/alsalawat_build/lib
           cp -r lib /tmp/alsalawat_build/lib
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' /tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\\    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' /tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml
           cd /tmp/alsalawat_build
           flutter pub get
+          find "$HOME/.pub-cache/hosted/pub.dev" -path '*/android/build.gradle' -type f -exec sed -i -E 's/compileSdkVersion[[:space:]]+33/compileSdkVersion 36/g; s/compileSdk[[:space:]]*=[[:space:]]*33/compileSdk = 36/g' {} +
           flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
