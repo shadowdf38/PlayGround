@@ -38,6 +38,9 @@ jobs:
           cp -r lib /tmp/alsalawat_build/lib
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/layout /tmp/alsalawat_build/android/app/src/main/res/xml /tmp/alsalawat_build/android/app/src/main/res/drawable /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/mipmap-anydpi-v26 /tmp/alsalawat_build/android/app/src/main/res/mipmap-anydpi /tmp/alsalawat_build/android/app/src/main/res/values
+          mkdir -p /tmp/alsalawat_build/android/app/src/main/res/raw
+          curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Beautiful_adhan.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_beautiful.ogg
+          curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Muslim_calling_to_prayer.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_classic.ogg
           cat > /tmp/alsalawat_build/android/app/src/main/res/values/launcher_colors.xml <<'EOF'
           <resources><color name="launcher_bg">#063F35</color></resources>
           EOF
