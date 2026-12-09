@@ -75,8 +75,9 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
   List<MapEntry<String,DateTime>> times=[];
   bool busy=false;
   Timer? ticker;
+  StreamSubscription<Position>? locationSub;
   @override void initState(){super.initState(); WidgetsBinding.instance.addObserver(this); ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState((){});}); _locate();}
-  @override void dispose(){WidgetsBinding.instance.removeObserver(this);ticker?.cancel();super.dispose();}
+  @override void dispose(){WidgetsBinding.instance.removeObserver(this);ticker?.cancel();locationSub?.cancel();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed)_locate();}
   Future<void> _locate() async {
     if(busy)return; setState(()=>busy=true);
@@ -86,22 +87,32 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
       if(permission==LocationPermission.denied) permission=await Geolocator.requestPermission();
       if(permission==LocationPermission.denied || permission==LocationPermission.deniedForever) throw Exception('اسمح للتطبيق بالوصول إلى موقعك من إعدادات الهاتف.');
       final pos=await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:25)));
-      var label='موقعك الحالي';
-      try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude); if(marks.isNotEmpty){final x=marks.first; final a=[x.locality,x.administrativeArea,x.country].where((v)=>v!=null&&v.trim().isNotEmpty).toSet(); if(a.isNotEmpty)label=a.join('، ');} } catch(_){}
-      final coords=Coordinates(pos.latitude,pos.longitude);
-      final params=CalculationMethod.muslim_world_league.getParameters();
-      params.madhab=Madhab.shafi;
-      final t=PrayerTimes.today(coords,params);
-      if(!mounted)return;
-      setState((){
-        city=label; message='تم تحديث الموقع والمواقيت تلقائياً';
-        times=[
-          MapEntry('الفجر',t.fajr),MapEntry('الشروق',t.sunrise),MapEntry('الظهر',t.dhuhr),
-          MapEntry('العصر',t.asr),MapEntry('المغرب',t.maghrib),MapEntry('العشاء',t.isha)
-        ];
-      });
+      await _applyPosition(pos);
+      _watchLocation();
     } catch(e){if(mounted)setState(()=>message=e.toString().replaceFirst('Exception: ',''));}
     finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> _applyPosition(Position pos) async {
+    var label='موقعك الحالي';
+    try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude); if(marks.isNotEmpty){final x=marks.first; final a=[x.locality,x.administrativeArea,x.country].where((v)=>v!=null&&v.trim().isNotEmpty).toSet(); if(a.isNotEmpty)label=a.join('، ');} } catch(_){}
+    final coords=Coordinates(pos.latitude,pos.longitude);
+    final params=CalculationMethod.muslim_world_league.getParameters();
+    params.madhab=Madhab.shafi;
+    final t=PrayerTimes.today(coords,params);
+    if(!mounted)return;
+    setState((){
+      city=label; message='تم تحديث الموقع والمواقيت تلقائياً';
+      times=[
+        MapEntry('الفجر',t.fajr),MapEntry('الشروق',t.sunrise),MapEntry('الظهر',t.dhuhr),
+        MapEntry('العصر',t.asr),MapEntry('المغرب',t.maghrib),MapEntry('العشاء',t.isha)
+      ];
+    });
+  }
+  void _watchLocation() {
+    locationSub?.cancel();
+    locationSub=Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(accuracy:LocationAccuracy.high,distanceFilter:1000),
+    ).listen((pos){_applyPosition(pos);},onError:(_){});
   }
   String fmt(DateTime d)=>"${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}";
   @override Widget build(BuildContext context){
