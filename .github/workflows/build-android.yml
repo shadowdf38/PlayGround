@@ -165,6 +165,15 @@ jobs:
               }
           }
           EOF
+          cat > /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat/AdhanResources.kt <<'EOF'
+          package com.example.alsalawat
+          object AdhanResources {
+              fun ensureIncluded() {
+                  check(R.raw.adhan_beautiful != 0)
+                  check(R.raw.adhan_classic != 0)
+              }
+          }
+          EOF
           cat > /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat/MainActivity.kt <<'EOF'
           package com.example.alsalawat
           import android.content.Intent
@@ -177,6 +186,7 @@ jobs:
           class MainActivity : FlutterActivity() {
               override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
                   super.configureFlutterEngine(flutterEngine)
+                  AdhanResources.ensureIncluded()
                   MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "alsalawat/overlay").setMethodCallHandler { call, result ->
                       when (call.method) {
                           "hasOverlayPermission" -> result.success(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this))
@@ -340,10 +350,12 @@ jobs:
             exit 1
           fi
           APK=/tmp/alsalawat_build/build/app/outputs/flutter-apk/app-release.apk
-          unzip -l "$APK" | grep -E 'res/raw/adhan_(beautiful|classic)\.ogg' >/dev/null || {
-            echo "ERROR: Adhan audio resources are missing from the APK."
-            exit 1
-          }
+          aapt_bin=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort | tail -n 1)
+          test -n "$aapt_bin"
+          "$aapt_bin" dump resources "$APK" > /tmp/alsalawat_resources.txt
+          grep -q 'adhan_beautiful' /tmp/alsalawat_resources.txt
+          grep -q 'adhan_classic' /tmp/alsalawat_resources.txt
+          echo "Verified both adhan resources are compiled into the APK."
       - uses: actions/upload-artifact@v4
         with:
           name: alsalawat-android-apk
