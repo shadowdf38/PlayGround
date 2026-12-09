@@ -1,12 +1,41 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter_compass/flutter_compass.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
-void main() => runApp(const AlsalawatApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await _refreshAdhkarHomeWidget();
+  runApp(const AlsalawatApp());
+}
+
+const _homeAdhkar = <String>[
+  'سبحان الله وبحمده، سبحان الله العظيم.',
+  'أستغفر الله العظيم وأتوب إليه.',
+  'اللهم صل وسلم على نبينا محمد.',
+  'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد.',
+  'سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.',
+  'رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.',
+  'اللهم أعنّي على ذكرك وشكرك وحسن عبادتك.',
+  'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.',
+];
+
+Future<void> _refreshAdhkarHomeWidget() async {
+  try {
+    await HomeWidget.saveWidgetData<String>('adhkar_list', _homeAdhkar.join('||'));
+    await HomeWidget.saveWidgetData<String>('widget_title', 'ذِكرٌ يطمئن القلب');
+    await HomeWidget.updateWidget(
+      name: 'AdhkarWidgetProvider',
+      androidName: 'AdhkarWidgetProvider',
+    );
+  } catch (_) {
+    // The widget can be refreshed the next time the app opens.
+  }
+}
 const green = Color(0xFF075B4B), dark = Color(0xFF063F35), gold = Color(0xFFD8B66A), cream = Color(0xFFF7F5EF);
 
 class AlsalawatApp extends StatelessWidget {
@@ -109,7 +138,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
 
 class AdhkarPage extends StatefulWidget { const AdhkarPage({super.key}); @override State<AdhkarPage> createState()=>_AdhkarPageState(); }
 class _AdhkarPageState extends State<AdhkarPage>{
- int count=0;
+ int count=0;\n @override void initState(){super.initState(); _refreshAdhkarHomeWidget();}
  final groups=<String,List<String>>{
   'أذكار الصباح':['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
   'أذكار المساء':['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
