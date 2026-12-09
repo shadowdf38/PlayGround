@@ -103,7 +103,7 @@ class PrayerNotificationManager {
           'حان وقت صلاة ${prayerNames[i]}',
           'حيّ على الصلاة، واجعل صلاتك في وقتها.',
           tz.TZDateTime.from(when, tz.local),
-          const NotificationDetails(
+          NotificationDetails(
             android: AndroidNotificationDetails(
               'prayer_times_$selectedAdhanSound',
               'الأذان - $soundName',
