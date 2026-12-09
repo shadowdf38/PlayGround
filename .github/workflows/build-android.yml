@@ -47,11 +47,9 @@ jobs:
               <path android:fillColor="#063F35" android:pathData="M49,88 L49,77 C49,70 52,67 54,67 C57,67 59,70 59,77 L59,88 Z"/>
           </vector>
           EOF
-          python3 - <<'PY'
-          p='/tmp/alsalawat_build/android/app/src/main/res/values/strings.xml'
-          s=open(p).read().replace('<string name="app_name">alsalawat</string>', '<string name="app_name">الصلوات</string>')
-          open(p,'w').write(s)
-          PY
+          cat > /tmp/alsalawat_build/android/app/src/main/res/values/strings.xml <<'EOF'
+          <resources><string name="app_name">الصلوات</string></resources>
+          EOF
                     cat > /tmp/alsalawat_build/android/app/src/main/res/drawable/adhkar_widget_bg.xml <<'EOF'
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
               <corners android:radius="22dp"/>
