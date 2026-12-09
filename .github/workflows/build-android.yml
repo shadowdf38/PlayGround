@@ -29,8 +29,8 @@ jobs:
           p='/tmp/alsalawat_build/android/app/build.gradle.kts'
           s=open(p).read()
           s=s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true')
-          if 'desugar_jdk_libs' not in s:
-              s=s.replace('dependencies {', 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")')
+          if 'coreLibraryDesugaring(' not in s:
+              s += '\n\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
           open(p,'w').write(s)
           PY
           cp pubspec.yaml /tmp/alsalawat_build/pubspec.yaml
