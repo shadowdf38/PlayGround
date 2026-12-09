@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -152,7 +153,26 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
 class AdhkarPage extends StatefulWidget { const AdhkarPage({super.key}); @override State<AdhkarPage> createState()=>_AdhkarPageState(); }
 class _AdhkarPageState extends State<AdhkarPage>{
  int count=0;
- @override void initState(){super.initState(); _refreshAdhkarHomeWidget();}
+ static const _counterKey='adhkar_tasbih_count';
+ @override void initState(){super.initState(); _loadCount(); _refreshAdhkarHomeWidget();}
+ Future<void> _loadCount() async {
+   final prefs=await SharedPreferences.getInstance();
+   if(!mounted)return;
+   setState(()=>count=prefs.getInt(_counterKey)??0);
+ }
+ Future<void> _saveCount(int value) async {
+   final prefs=await SharedPreferences.getInstance();
+   await prefs.setInt(_counterKey,value);
+ }
+ Future<void> _incrementCount() async {
+   final next=count+1;
+   setState(()=>count=next);
+   await _saveCount(next);
+ }
+ Future<void> _resetCount() async {
+   setState(()=>count=0);
+   await _saveCount(0);
+ }
  final groups=<String,List<String>>{
   'أذكار الصباح':['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
   'أذكار المساء':['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
@@ -166,8 +186,8 @@ class _AdhkarPageState extends State<AdhkarPage>{
   Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(22)),child:Column(children:[
    const Text('عداد التسبيح',style:TextStyle(color:Colors.white,fontSize:20)),
    Text('$count',style:const TextStyle(color:gold,fontSize:48,fontWeight:FontWeight.bold)),
-   FilledButton(onPressed:()=>setState(()=>count++),style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:dark),child:const Text('سبّح')),
-   TextButton(onPressed:()=>setState(()=>count=0),child:const Text('تصفير العداد',style:TextStyle(color:Colors.white))),
+   FilledButton(onPressed:_incrementCount,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:dark),child:const Text('سبّح')),
+   TextButton(onPressed:_resetCount,child:const Text('تصفير العداد',style:TextStyle(color:Colors.white))),
   ]))
  ]);
 }
