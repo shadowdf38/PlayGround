@@ -162,17 +162,66 @@ class MainScreen extends StatefulWidget {
 }
 class _MainScreenState extends State<MainScreen> {
   int tab = 0;
+  static const _items = [
+    (Icons.access_time_rounded, 'الصلاة'),
+    (Icons.auto_awesome_rounded, 'الأذكار'),
+    (Icons.explore_rounded, 'القبلة'),
+    (Icons.settings_rounded, 'الإعدادات'),
+  ];
+
   @override Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
       body: SafeArea(child: IndexedStack(index: tab, children: const [PrayerPage(), AdhkarPage(), InfoPage(), SettingsPage()])),
-      bottomNavigationBar: NavigationBar(selectedIndex: tab, onDestinationSelected: (v)=>setState(()=>tab=v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.access_time), label: 'الصلاة'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome), label: 'الأذكار'),
-          NavigationDestination(icon: Icon(Icons.explore), label: 'القبلة'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'الإعدادات'),
-        ]),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color(0xFF0B6653), Color(0xFF032F29)]),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: gold.withValues(alpha: .8), width: 1.2),
+            boxShadow: [BoxShadow(color: dark.withValues(alpha: .28), blurRadius: 20, offset: const Offset(0, 9)),
+              const BoxShadow(color: Color(0x66FFFFFF), blurRadius: 1, offset: Offset(0, -2))],
+          ),
+          child: Row(children: List.generate(_items.length, (i) {
+            final selected = tab == i;
+            return Expanded(child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => tab = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                padding: EdgeInsets.symmetric(vertical: selected ? 10 : 8),
+                decoration: BoxDecoration(
+                  gradient: selected ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFE9AE), Color(0xFFD2A94F)]) : null,
+                  color: selected ? null : Colors.white.withValues(alpha: .035),
+                  borderRadius: BorderRadius.circular(19),
+                  border: Border.all(color: selected ? Colors.white.withValues(alpha: .8) : Colors.white.withValues(alpha: .10)),
+                  boxShadow: selected ? [BoxShadow(color: gold.withValues(alpha: .38), blurRadius: 13, offset: const Offset(0, 5)),
+                    const BoxShadow(color: Color(0x66FFFFFF), blurRadius: 2, offset: Offset(0, -2))] : [],
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  AnimatedScale(scale: selected ? 1.18 : .96, duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutBack,
+                    child: Transform.rotate(angle: selected ? -.07 : 0,
+                      child: Icon(_items[i].$1, size: 23,
+                        color: selected ? dark : const Color(0xFFF1D99C),
+                        shadows: selected ? [const Shadow(color: Color(0x55704B12), blurRadius: 5, offset: Offset(1, 3))] : []))),
+                  const SizedBox(height: 4),
+                  AnimatedDefaultTextStyle(duration: const Duration(milliseconds: 220),
+                    style: TextStyle(fontSize: selected ? 12 : 10.5, fontWeight: selected ? FontWeight.w900 : FontWeight.w500,
+                      color: selected ? dark : Colors.white70), child: Text(_items[i].$2)),
+                ]),
+              ),
+            ));
+          })),
+        ),
+      ),
     ));
 }
 
@@ -193,17 +242,57 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
   @override void dispose(){WidgetsBinding.instance.removeObserver(this);ticker?.cancel();locationSub?.cancel();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed)_locate();}
   Future<void> _locate() async {
-    if(busy)return; setState(()=>busy=true);
+    if (busy || !mounted) return;
+    setState(() { busy = true; message = 'جارٍ تحديد موقعك...'; });
     try {
-      if(!await Geolocator.isLocationServiceEnabled()) throw Exception('فعّل خدمة الموقع GPS في هاتفك.');
-      var permission=await Geolocator.checkPermission();
-      if(permission==LocationPermission.denied) permission=await Geolocator.requestPermission();
-      if(permission==LocationPermission.denied || permission==LocationPermission.deniedForever) throw Exception('اسمح للتطبيق بالوصول إلى موقعك من إعدادات الهاتف.');
-      final pos=await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy:LocationAccuracy.high,timeLimit:Duration(seconds:25)));
-      await _applyPosition(pos);
-      _watchLocation();
-    } catch(e){if(mounted)setState(()=>message=e.toString().replaceFirst('Exception: ',''));}
-    finally{if(mounted)setState(()=>busy=false);}
+      // Refresh the service/permission state each time the app opens or resumes.
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('خدمة GPS مطفأة. فعّلها ثم اضغط تحديث الموقع؛ لا تحتاج لإغلاق التطبيق.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('اسمح للتطبيق باستعمال الموقع من إعدادات الهاتف.');
+      }
+
+      // A cached fix makes first launch responsive while the GPS obtains a fresh fix.
+      Position? cached;
+      try { cached = await Geolocator.getLastKnownPosition(); } catch (_) {}
+      if (cached != null) await _applyPosition(cached);
+
+      Position? fresh;
+      try {
+        fresh = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.best,
+            timeLimit: Duration(seconds: 45),
+          ),
+        );
+      } catch (_) {
+        // Retry with balanced accuracy: some phones take longer to obtain a high-accuracy fix.
+        try {
+          fresh = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 25),
+            ),
+          );
+        } catch (_) {}
+      }
+      if (fresh != null) {
+        await _applyPosition(fresh);
+        _watchLocation();
+      } else if (cached == null) {
+        throw Exception('لم نتمكن من تحديد موقعك بعد. تأكد من تفعيل GPS والإنترنت ثم اضغط إعادة المحاولة.');
+      } else {
+        if (mounted) setState(() => message = 'نعرض آخر موقع محفوظ مؤقتاً؛ جارٍ انتظار تحديث GPS.');
+        _watchLocation();
+      }
+    } catch (e) {
+      if (mounted) setState(() => message = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
   Future<void> _applyPosition(Position pos) async {
     var label='موقعك الحالي';
