@@ -82,7 +82,7 @@ class PrayerNotificationManager {
     final now = DateTime.now();
     for (var day = 0; day < 7; day++) {
       final date = DateTime(now.year, now.month, now.day + day);
-      final prayers = PrayerTimes(coords, params, DateComponents(date.year, date.month, date.day));
+      final prayers = PrayerTimes(coords, DateComponents(date.year, date.month, date.day), params);
       final values = [prayers.fajr, prayers.dhuhr, prayers.asr, prayers.maghrib, prayers.isha];
       for (var i = 0; i < values.length; i++) {
         final when = values[i];
