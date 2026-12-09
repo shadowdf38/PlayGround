@@ -12,6 +12,15 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
       - name: Generate Android project and build APK
         run: |
           flutter create --project-name alsalawat --platforms=android /tmp/alsalawat_build
@@ -153,7 +162,23 @@ jobs:
           cd /tmp/alsalawat_build
           flutter pub get
           find "$HOME/.pub-cache" -type f \( -name build.gradle -o -name build.gradle.kts \) -exec sed -i -E -e 's/(compileSdkVersion|compileSdk)[[:space:]]*=[[:space:]]*33/\1 = 36/g' -e 's/(compileSdkVersion|compileSdk)[[:space:]]+33/\1 36/g' -e 's/(compileSdkVersion|compileSdk)[[:space:]]*=[[:space:]]*flutter.compileSdkVersion/\1 = 36/g' -e 's/(compileSdkVersion|compileSdk)[[:space:]]+flutter.compileSdkVersion/\1 36/g' {} +
-          flutter build apk --release
+          built=false
+          for attempt in 1 2 3 4 5; do
+            echo "Android build attempt ${attempt}/5"
+            if flutter build apk --release; then
+              built=true
+              break
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              wait_seconds=$((attempt * 20))
+              echo "Build failed; retrying in ${wait_seconds}s (helps with temporary Maven/Gradle HTTP 429 errors)."
+              sleep "$wait_seconds"
+            fi
+          done
+          if [ "$built" != true ]; then
+            echo "Android APK build failed after 5 attempts."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: alsalawat-android-apk
