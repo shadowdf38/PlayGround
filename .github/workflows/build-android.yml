@@ -1,37 +1,28 @@
 name: Build Android APK
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Generate Android project and build APK
         run: |
-          mkdir /tmp/alsalawat_build
           flutter create --project-name alsalawat --platforms=android /tmp/alsalawat_build
           cp pubspec.yaml /tmp/alsalawat_build/pubspec.yaml
           rm -rf /tmp/alsalawat_build/lib
           cp -r lib /tmp/alsalawat_build/lib
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' /tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml
           cd /tmp/alsalawat_build
           flutter pub get
           flutter build apk --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: alsalawat-android-apk
           path: /tmp/alsalawat_build/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
