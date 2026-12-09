@@ -8,10 +8,15 @@ import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _refreshAdhkarHomeWidget();
+  await PrayerNotificationManager.initialize();
   runApp(const AlsalawatApp());
 }
 
@@ -38,6 +43,75 @@ Future<void> _refreshAdhkarHomeWidget() async {
   }
 }
 const MethodChannel _overlayChannel = MethodChannel('alsalawat/overlay');
+
+class PrayerNotificationManager {
+  static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  static bool ready = false;
+
+  static Future<void> initialize() async {
+    try {
+      tzdata.initializeTimeZones();
+      final zone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(zone.name));
+      await _plugin.initialize(
+        const InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        ),
+      );
+      ready = true;
+    } catch (_) {
+      ready = false;
+    }
+  }
+
+  static Future<bool> requestPermission() async {
+    if (!ready) await initialize();
+    if (!ready) return false;
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.requestNotificationsPermission() ?? true;
+  }
+
+  static Future<int> schedulePrayerReminders(double latitude, double longitude) async {
+    if (!ready) await initialize();
+    if (!ready) throw Exception('تعذر تهيئة خدمة التنبيهات أو المنطقة الزمنية.');
+    await _plugin.cancelAll();
+    final coords = Coordinates(latitude, longitude);
+    final params = CalculationMethod.muslim_world_league.getParameters()..madhab = Madhab.shafi;
+    const prayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+    var scheduled = 0;
+    final now = DateTime.now();
+    for (var day = 0; day < 7; day++) {
+      final date = DateTime(now.year, now.month, now.day + day);
+      final prayers = PrayerTimes(coords, params, DateComponents(date.year, date.month, date.day));
+      final values = [prayers.fajr, prayers.dhuhr, prayers.asr, prayers.maghrib, prayers.isha];
+      for (var i = 0; i < values.length; i++) {
+        final when = values[i];
+        if (!when.isAfter(now)) continue;
+        await _plugin.zonedSchedule(
+          41000 + day * 10 + i,
+          'حان وقت صلاة ${prayerNames[i]}',
+          'حيّ على الصلاة، واجعل صلاتك في وقتها.',
+          tz.TZDateTime.from(when, tz.local),
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'prayer_times_channel',
+              'تنبيهات مواقيت الصلاة',
+              channelDescription: 'تنبيه محلي عند دخول وقت الصلاة',
+              importance: Importance.max,
+              priority: Priority.high,
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+        scheduled++;
+      }
+    }
+    return scheduled;
+  }
+
+  static Future<void> cancelPrayerReminders() => _plugin.cancelAll();
+}
+
 
 const green = Color(0xFF075B4B), dark = Color(0xFF063F35), gold = Color(0xFFD8B66A), cream = Color(0xFFF7F5EF);
 
@@ -78,9 +152,12 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
   String city='لم يُحدد الموقع', message='نحتاج إذن الموقع لحساب المواقيت';
   List<MapEntry<String,DateTime>> times=[];
   bool busy=false;
+  bool remindersEnabled=false;
+  bool schedulingReminders=false;
+  String reminderMessage='تنبيهات الصلاة متوقفة';
   Timer? ticker;
   StreamSubscription<Position>? locationSub;
-  @override void initState(){super.initState(); WidgetsBinding.instance.addObserver(this); ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState((){});}); _locate();}
+  @override void initState(){super.initState(); _loadReminderPreference(); WidgetsBinding.instance.addObserver(this); ticker=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState((){});}); _locate();}
   @override void dispose(){WidgetsBinding.instance.removeObserver(this);ticker?.cancel();locationSub?.cancel();super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed)_locate();}
   Future<void> _locate() async {
@@ -111,6 +188,38 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         MapEntry('العصر',t.asr),MapEntry('المغرب',t.maghrib),MapEntry('العشاء',t.isha)
       ];
     });
+    if (remindersEnabled) {
+      try { await PrayerNotificationManager.schedulePrayerReminders(pos.latitude, pos.longitude); }
+      catch (_) { if (mounted) setState(() => reminderMessage='تعذر تحديث التنبيهات؛ افتح التطبيق وأعد المحاولة.'); }
+    }
+  }
+  Future<void> _loadReminderPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => remindersEnabled = prefs.getBool('prayer_reminders_enabled') ?? false);
+  }
+  Future<void> _togglePrayerReminders() async {
+    if (schedulingReminders) return;
+    setState(() => schedulingReminders = true);
+    try {
+      if (remindersEnabled) {
+        await PrayerNotificationManager.cancelPrayerReminders();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('prayer_reminders_enabled', false);
+        if (mounted) setState(() { remindersEnabled = false; reminderMessage = 'تم إيقاف تنبيهات الصلاة.'; });
+      } else {
+        if (times.isEmpty) throw Exception('حدد موقعك أولاً لتكون المواقيت صحيحة.');
+        final granted = await PrayerNotificationManager.requestPermission();
+        if (!granted) throw Exception('اسمح للتطبيق بإرسال الإشعارات من إعدادات الهاتف.');
+        final position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+        final count = await PrayerNotificationManager.schedulePrayerReminders(position.latitude, position.longitude);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('prayer_reminders_enabled', true);
+        if (mounted) setState(() { remindersEnabled = true; reminderMessage = 'تم إعداد $count تنبيهاً للأيام السبعة القادمة. يتم تحديثها عند فتح التطبيق.'; });
+      }
+    } catch (e) {
+      if (mounted) setState(() => reminderMessage = e.toString().replaceFirst('Exception: ', ''));
+    } finally { if (mounted) setState(() => schedulingReminders = false); }
   }
   void _watchLocation() {
     locationSub?.cancel();
@@ -139,6 +248,20 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         Text(fmt(next.value),style:const TextStyle(color:gold,fontSize:30,fontWeight:FontWeight.bold)),
         Text('المتبقي: $countdown',style:const TextStyle(color:Colors.white70)),
       ])),
+      const SizedBox(height:14),
+      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(14), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('تنبيهات الصلاة', style: TextStyle(fontWeight: FontWeight.bold, color: dark)),
+          const SizedBox(height: 5),
+          Text(reminderMessage, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: schedulingReminders ? null : _togglePrayerReminders,
+            icon: schedulingReminders ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(remindersEnabled ? Icons.notifications_off : Icons.notifications_active),
+            label: Text(schedulingReminders ? 'جارٍ الإعداد...' : (remindersEnabled ? 'إيقاف تنبيهات الصلاة' : 'تفعيل تنبيهات الصلاة')),
+          )),
+          const Text('تنبيهات محلية بصوت الإشعار الافتراضي للهاتف، وليست ملف أذان كامل. قد تتأخر قليلاً حسب وضع توفير الطاقة.', style: TextStyle(fontSize: 11, color: Colors.black54)),
+        ]))),
       const SizedBox(height:18),
       const Text('مواقيت الصلاة اليوم',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:dark)),
       const SizedBox(height:8),
