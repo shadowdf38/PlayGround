@@ -4,6 +4,7 @@ import 'package:flutter_compass/flutter_compass.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -35,6 +36,8 @@ Future<void> _refreshAdhkarHomeWidget() async {
     // The widget can be refreshed the next time the app opens.
   }
 }
+const MethodChannel _overlayChannel = MethodChannel('alsalawat/overlay');
+
 const green = Color(0xFF075B4B), dark = Color(0xFF063F35), gold = Color(0xFFD8B66A), cream = Color(0xFFF7F5EF);
 
 class AlsalawatApp extends StatelessWidget {
@@ -255,64 +258,71 @@ class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
     )));
   }
 }
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text(
-          'الإعدادات',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: dark),
-        ),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.gps_fixed),
-            title: Text('الموقع التلقائي'),
-            subtitle: Text('يتم تحديث الموقع عند فتح التطبيق أو العودة إليه'),
-          ),
-        ),
-        Card(
-          color: Colors.white,
-          child: ListTile(
-            leading: const Icon(Icons.widgets, color: green),
-            title: const Text('أذكار على الشاشة الرئيسية'),
-            subtitle: const Text('أضف ويدجت الصلوات لتقرأ الذكر دون فتح التطبيق'),
-            trailing: const Icon(Icons.touch_app, color: gold),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('إضافة ويدجت الأذكار'),
-                content: const Text('ارجع إلى الشاشة الرئيسية للهاتف، واضغط مطولاً على مكان فارغ، ثم اختر الأدوات أو Widgets، وابحث عن «الصلوات» وأضف بطاقة الأذكار. تتبدل العبارة تلقائياً كل نصف ساعة تقريباً حسب تحديثات الشاشة.'),
-                actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
-              ),
-            ),
-          ),
-        ),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.volume_up),
-            title: Text('الأذان'),
-            subtitle: Text('إعداد اختيار صوت المؤذن قيد التطوير'),
-          ),
-        ),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.notifications),
-            title: Text('التنبيهات'),
-            subtitle: Text('سيتم تفعيل التنبيهات بعد اختبارها على الهاتف'),
-          ),
-        ),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.calculate),
-            title: Text('طريقة الحساب'),
-            subtitle: Text('رابطة العالم الإسلامي - قابلة للتغيير'),
-          ),
-        ),
-      ],
-    );
+  @override State<SettingsPage> createState() => _SettingsPageState();
+}
+class _SettingsPageState extends State<SettingsPage> {
+  bool overlayEnabled = false;
+  bool checking = false;
+  String overlayMessage = 'يمكن عرض ذكر صغير فوق التطبيقات بعد منح الإذن يدوياً.';
+  Future<void> _enableOverlay() async {
+    setState(() { checking = true; overlayMessage = 'جارٍ التحقق من إذن الظهور فوق التطبيقات...'; });
+    try {
+      final granted = await _overlayChannel.invokeMethod<bool>('hasOverlayPermission') ?? false;
+      if (!granted) {
+        await _overlayChannel.invokeMethod('requestOverlayPermission');
+        if (mounted) setState(() => overlayMessage = 'فعّل «السماح بالظهور فوق التطبيقات» ثم ارجع واضغط تشغيل الذكر العائم.');
+        return;
+      }
+      await _overlayChannel.invokeMethod('startOverlay');
+      if (mounted) setState(() { overlayEnabled = true; overlayMessage = 'الذكر العائم يعمل. يمكنك إيقافه من هنا.'; });
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => overlayMessage = 'تعذر تشغيل الذكر العائم: \${e.message ?? 'خطأ غير معروف'}');
+    } finally {
+      if (mounted) setState(() => checking = false);
+    }
+  }
+  Future<void> _disableOverlay() async {
+    try {
+      await _overlayChannel.invokeMethod('stopOverlay');
+      if (mounted) setState(() { overlayEnabled = false; overlayMessage = 'تم إيقاف الذكر العائم.'; });
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => overlayMessage = 'تعذر الإيقاف: \${e.message ?? ''}');
+    }
+  }
+  @override Widget build(BuildContext context) {
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('الإعدادات', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: dark)),
+      const Card(child: ListTile(leading: Icon(Icons.gps_fixed, color: green), title: Text('الموقع التلقائي'),
+        subtitle: Text('يتم تحديث الموقع عند فتح التطبيق أو العودة إليه. لا يُرسل موقعك إلى خادم خارجي.'))),
+      Card(color: Colors.white, child: ListTile(leading: const Icon(Icons.widgets, color: green),
+        title: const Text('أذكار على الشاشة الرئيسية'),
+        subtitle: const Text('أضف ويدجت الصلوات من قائمة Widgets في هاتفك.'),
+        trailing: const Icon(Icons.touch_app, color: gold),
+        onTap: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
+          title: const Text('إضافة ويدجت الأذكار'),
+          content: const Text('اضغط مطولاً على مكان فارغ في الشاشة الرئيسية، ثم اختر الأدوات أو Widgets، وابحث عن «الصلوات» وأضف بطاقة الأذكار.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
+        )))),
+      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [Icon(Icons.auto_awesome, color: green), SizedBox(width: 10), Text('الذكر العائم فوق التطبيقات', style: TextStyle(fontWeight: FontWeight.bold))]),
+          const SizedBox(height: 8), Text(overlayMessage, style: const TextStyle(height: 1.5)),
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: checking ? null : (overlayEnabled ? _disableOverlay : _enableOverlay),
+            icon: checking ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(overlayEnabled ? Icons.stop_circle : Icons.play_circle),
+            label: Text(checking ? 'يرجى الانتظار' : (overlayEnabled ? 'إيقاف الذكر العائم' : 'تفعيل الذكر العائم')),
+          )),
+          const Text('هذا الإذن اختياري، ويُستخدم فقط لإظهار بطاقة الذكر. يمكنك إيقافها متى شئت.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        ]))),
+      const Card(child: ListTile(leading: Icon(Icons.volume_up), title: Text('الأذان والتنبيهات'),
+        subtitle: Text('قيد التطوير والاختبار؛ لم يتم تفعيل تنبيهات الأذان بعد.'))),
+      const Card(child: ListTile(leading: Icon(Icons.calculate), title: Text('طريقة الحساب'),
+        subtitle: Text('رابطة العالم الإسلامي - قابلة للتغيير.'))),
+      const Card(child: ListTile(leading: Icon(Icons.shield_outlined, color: green), title: Text('الخصوصية'),
+        subtitle: Text('لا يتطلب التطبيق حساباً، ولا يرسل إحداثيات GPS إلى خادم خارجي.'))),
+    ]);
   }
 }
