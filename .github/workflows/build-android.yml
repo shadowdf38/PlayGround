@@ -41,7 +41,7 @@ jobs:
                   android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
                   android:text="سبحان الله وبحمده، سبحان الله العظيم."
                   android:textColor="#FFFFFF" android:textSize="18sp" android:lineSpacingExtra="5dp"
-                  android:fontFamily="serif" android:gravity="center"/>
+                  android:fontFamily="serif"/>
               <TextView android:id="@+id/widget_footer" android:layout_width="match_parent"
                   android:layout_height="wrap_content" android:text="اضغط لفتح تطبيق الصلوات"
                   android:textColor="#D8E9E3" android:textSize="11sp" android:gravity="center"/>
