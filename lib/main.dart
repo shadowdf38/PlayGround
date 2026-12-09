@@ -137,7 +137,8 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
 
 class AdhkarPage extends StatefulWidget { const AdhkarPage({super.key}); @override State<AdhkarPage> createState()=>_AdhkarPageState(); }
 class _AdhkarPageState extends State<AdhkarPage>{
- int count=0;\n @override void initState(){super.initState(); _refreshAdhkarHomeWidget();}
+ int count=0;
+ @override void initState(){super.initState(); _refreshAdhkarHomeWidget();}
  final groups=<String,List<String>>{
   'أذكار الصباح':['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
   'أذكار المساء':['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.','اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير.','رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.'],
