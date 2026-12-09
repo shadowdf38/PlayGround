@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter_compass/flutter_compass.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
@@ -60,7 +62,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
       try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude); if(marks.isNotEmpty){final x=marks.first; final a=[x.locality,x.administrativeArea,x.country].where((v)=>v!=null&&v.trim().isNotEmpty).toSet(); if(a.isNotEmpty)label=a.join('، ');} } catch(_){}
       final coords=Coordinates(pos.latitude,pos.longitude);
       final params=CalculationMethod.muslim_world_league.getParameters();
-      params.madhab=Madhab.shafi;
+      params.madhab=Madhab.maliki;
       final t=PrayerTimes.today(coords,params);
       if(!mounted)return;
       setState((){
@@ -127,7 +129,92 @@ class _AdhkarPageState extends State<AdhkarPage>{
  ]);
 }
 
-class InfoPage extends StatelessWidget {const InfoPage({super.key}); @override Widget build(BuildContext context)=>const Center(child:Padding(padding:EdgeInsets.all(25),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.explore,size:85,color:green),Text('اتجاه القبلة',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),Text('سيتم تفعيل البوصلة بعد إضافة مستشعر الاتجاه واختبارها على الهاتف.',textAlign:TextAlign.center)])));}
+class InfoPage extends StatefulWidget {
+  const InfoPage({super.key});
+  @override State<InfoPage> createState() => _InfoPageState();
+}
+class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
+  double? bearing;
+  double? heading;
+  String status = 'جارٍ تحديد موقعك...';
+  StreamSubscription<CompassEvent>? compassSub;
+  static const double kaabaLat = 21.4225;
+  static const double kaabaLon = 39.8262;
+
+  @override void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startCompass();
+    _loadLocation();
+  }
+  @override void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    compassSub?.cancel();
+    super.dispose();
+  }
+  @override void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadLocation();
+  }
+  void _startCompass() {
+    compassSub?.cancel();
+    compassSub = FlutterCompass.events?.listen((event) {
+      if (!mounted) return;
+      setState(() => heading = event.heading);
+    });
+  }
+  Future<void> _loadLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('فعّل GPS لمعرفة اتجاه القبلة.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('اسمح للتطبيق باستعمال الموقع.');
+      }
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)),
+      );
+      final lat1 = p.latitude * math.pi / 180;
+      final lat2 = kaabaLat * math.pi / 180;
+      final dLon = (kaabaLon - p.longitude) * math.pi / 180;
+      final y = math.sin(dLon);
+      final x = math.cos(lat1) * math.tan(lat2) - math.sin(lat1) * math.cos(dLon);
+      final angle = (math.atan2(y, x) * 180 / math.pi + 360) % 360;
+      if (mounted) setState(() { bearing = angle; status = 'وجّه السهم نحو القبلة'; });
+    } catch (e) {
+      if (mounted) setState(() => status = e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+  @override Widget build(BuildContext context) {
+    final ready = bearing != null && heading != null;
+    final rotation = ready ? (bearing! - heading!) * math.pi / 180 : 0.0;
+    return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
+      mainAxisSize: MainAxisSize.min, children: [
+        const Text('اتجاه القبلة', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: dark)),
+        const SizedBox(height: 14),
+        Text(status, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+        const SizedBox(height: 28),
+        Container(width: 250, height: 250,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: gold, width: 5)),
+          child: Stack(alignment: Alignment.center, children: [
+            const Positioned(top: 14, child: Text('شمال', style: TextStyle(color: dark, fontWeight: FontWeight.bold))),
+            if (ready) Transform.rotate(angle: rotation, child: const Icon(Icons.navigation, size: 115, color: green))
+            else const Icon(Icons.explore, size: 105, color: green),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        if (bearing != null) Text('زاوية القبلة: ${bearing!.round()}°', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        if (heading == null) const Text('حرّك الهاتف بشكل رقم 8 لمعايرة البوصلة.', textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(onPressed: _loadLocation, icon: const Icon(Icons.my_location), label: const Text('تحديث الموقع')),
+        const Text('أبعد الهاتف عن المغناطيس والأجهزة المعدنية للحصول على قراءة أدق.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+      ],
+    )));
+  }
+}
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
