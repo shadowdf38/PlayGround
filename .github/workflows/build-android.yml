@@ -148,14 +148,27 @@ jobs:
           }
           EOF
           python3 - <<'PY'
+          import re
           p='/tmp/alsalawat_build/android/app/src/main/AndroidManifest.xml'
           s=open(p).read()
-          receiver='''        <receiver android:name=".AdhkarWidgetProvider" android:exported="true">
-                      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/adhkar_widget_info"/>
-                  </receiver>
-          '''
-          s=s.replace('    </application>', receiver+'    </application>')
+          permissions = [
+              'android.permission.SYSTEM_ALERT_WINDOW',
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
+              'android.permission.POST_NOTIFICATIONS'
+          ]
+          for permission in permissions:
+              tag = '<uses-permission android:name="' + permission + '" />'
+              if permission not in s:
+                  s = re.sub(r'(<application\\b)', tag + '\\n    \\1', s, count=1)
+          service = '''        <service android:name=".AdhkarOverlayService" android:exported="false"
+                   android:foregroundServiceType="specialUse">
+              <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                        android:value="User-enabled floating adhkar display" />
+          </service>
+      </application>'''
+          if '.AdhkarOverlayService' not in s:
+              s = s.replace('    </application>', service)
           open(p,'w').write(s)
           PY
           cat > /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat/MainActivity.kt <<'EOF'
