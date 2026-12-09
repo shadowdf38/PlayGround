@@ -196,7 +196,9 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
   Future<void> _loadReminderPreference() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => remindersEnabled = prefs.getBool('prayer_reminders_enabled') ?? false);
+    final enabled = prefs.getBool('prayer_reminders_enabled') ?? false;
+    setState(() => remindersEnabled = enabled);
+    if (enabled) _locate();
   }
   Future<void> _togglePrayerReminders() async {
     if (schedulingReminders) return;
@@ -461,7 +463,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const Text('هذا الإذن اختياري، ويُستخدم فقط لإظهار بطاقة الذكر. يمكنك إيقافها متى شئت.', style: TextStyle(fontSize: 12, color: Colors.black54)),
         ]))),
       const Card(child: ListTile(leading: Icon(Icons.volume_up), title: Text('الأذان والتنبيهات'),
-        subtitle: Text('قيد التطوير والاختبار؛ لم يتم تفعيل تنبيهات الأذان بعد.'))),
+        subtitle: Text('تنبيهات محلية لمواقيت الصلوات الخمس؛ تُضبط من صفحة الصلاة. صوت التنبيه الافتراضي للهاتف، وملف الأذان الكامل قيد الإضافة والاختبار.'))),
       const Card(child: ListTile(leading: Icon(Icons.calculate), title: Text('طريقة الحساب'),
         subtitle: Text('رابطة العالم الإسلامي - قابلة للتغيير.'))),
       const Card(child: ListTile(leading: Icon(Icons.shield_outlined, color: green), title: Text('الخصوصية'),
