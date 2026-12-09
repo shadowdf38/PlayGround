@@ -62,7 +62,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
       try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude); if(marks.isNotEmpty){final x=marks.first; final a=[x.locality,x.administrativeArea,x.country].where((v)=>v!=null&&v.trim().isNotEmpty).toSet(); if(a.isNotEmpty)label=a.join('، ');} } catch(_){}
       final coords=Coordinates(pos.latitude,pos.longitude);
       final params=CalculationMethod.muslim_world_league.getParameters();
-      params.madhab=Madhab.maliki;
+      params.madhab=Madhab.shafi;
       final t=PrayerTimes.today(coords,params);
       if(!mounted)return;
       setState((){
