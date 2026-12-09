@@ -13,8 +13,18 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+final ValueNotifier<String> clockStyle = ValueNotifier<String>('digital');
+String selectedAdhanSound = 'adhan_beautiful';
+const Map<String, String> adhanSoundLabels = {
+  'adhan_beautiful': 'أذان هادئ',
+  'adhan_classic': 'أذان تقليدي',
+};
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  clockStyle.value = prefs.getString('clock_style') ?? 'digital';
+  selectedAdhanSound = prefs.getString('adhan_sound') ?? 'adhan_beautiful';
   await _refreshAdhkarHomeWidget();
   await PrayerNotificationManager.initialize();
   runApp(const AlsalawatApp());
@@ -78,6 +88,7 @@ class PrayerNotificationManager {
     final coords = Coordinates(latitude, longitude);
     final params = CalculationMethod.muslim_world_league.getParameters()..madhab = Madhab.shafi;
     const prayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+    final soundName = adhanSoundLabels[selectedAdhanSound] ?? 'أذان هادئ';
     var scheduled = 0;
     final now = DateTime.now();
     for (var day = 0; day < 7; day++) {
@@ -94,9 +105,12 @@ class PrayerNotificationManager {
           tz.TZDateTime.from(when, tz.local),
           const NotificationDetails(
             android: AndroidNotificationDetails(
-              'prayer_times_channel',
-              'تنبيهات مواقيت الصلاة',
-              channelDescription: 'تنبيه محلي عند دخول وقت الصلاة',
+              'prayer_times_$selectedAdhanSound',
+              'الأذان - $soundName',
+              channelDescription: 'صوت الأذان المختار عند دخول وقت الصلاة',
+              sound: RawResourceAndroidNotificationSound(selectedAdhanSound),
+              playSound: true,
+              audioAttributesUsage: AudioAttributesUsage.alarm,
               importance: Importance.max,
               priority: Priority.high,
             ),
@@ -236,6 +250,8 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     final countdown=next==null?'سيتم تحديث الصلاة القادمة غداً':_duration(next.value.difference(now));
     return ListView(padding:const EdgeInsets.all(18),children:[
       const Text('تطبيق الصلوات',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),
+      const SizedBox(height:12),
+      ValueListenableBuilder<String>(valueListenable: clockStyle, builder: (context, style, _) => ClockCard(style: style, now: now)),
       const SizedBox(height:12),
       Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(22)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('موقعك الحالي',style:TextStyle(color:Colors.white70)),
@@ -399,14 +415,23 @@ class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
         const SizedBox(height: 14),
         Text(status, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
         const SizedBox(height: 28),
-        Container(width: 250, height: 250,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: gold, width: 5)),
-          child: Stack(alignment: Alignment.center, children: [
-            const Positioned(top: 14, child: Text('شمال', style: TextStyle(color: dark, fontWeight: FontWeight.bold))),
-            if (ready) Transform.rotate(angle: rotation, child: const Icon(Icons.navigation, size: 115, color: green))
-            else const Icon(Icons.explore, size: 105, color: green),
-          ]),
-        ),
+        Container(width: 300, padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF063F35), Color(0xFF08745D)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(30), border: Border.all(color: gold, width: 1.5), boxShadow: [BoxShadow(color: dark.withValues(alpha: .18), blurRadius: 20, offset: const Offset(0, 8))]),
+          child: Column(children: [
+            const Text('بوصلة القبلة', style: TextStyle(color: Color(0xFFE8CB83), fontWeight: FontWeight.bold, fontSize: 17)),
+            const SizedBox(height: 12),
+            Container(width: 250, height: 250, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .08), border: Border.all(color: gold, width: 3), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 14)]),
+              child: Stack(alignment: Alignment.center, children: [
+                const Positioned(top: 16, child: Text('شمال', style: TextStyle(color: Color(0xFFE8CB83), fontWeight: FontWeight.bold))),
+                const Positioned(bottom: 16, child: Text('جنوب', style: TextStyle(color: Color(0xFFE8CB83)))),
+                const Positioned(left: 18, child: Text('غرب', style: TextStyle(color: Color(0xFFE8CB83)))),
+                const Positioned(right: 18, child: Text('شرق', style: TextStyle(color: Color(0xFFE8CB83)))),
+                if (ready) Transform.rotate(angle: rotation, child: const Icon(Icons.navigation_rounded, size: 126, color: Color(0xFFE8CB83))) else const Icon(Icons.explore_rounded, size: 105, color: Color(0xFFE8CB83)),
+                Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, color: dark, border: Border.all(color: gold, width: 2)), child: const Icon(Icons.mosque_rounded, color: gold, size: 27)),
+              ])),
+            const SizedBox(height: 12),
+            Text(ready ? 'اتجاه القبلة ' + bearing!.round().toString() + '°' : 'ننتظر إشارة البوصلة...', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+          ])),
         const SizedBox(height: 18),
         if (bearing != null) Text('زاوية القبلة: ${bearing!.round()}°', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         if (heading == null) const Text('حرّك الهاتف بشكل رقم 8 لمعايرة البوصلة.', textAlign: TextAlign.center),
@@ -476,12 +501,60 @@ class _SettingsPageState extends State<SettingsPage> {
           )),
           const Text('هذا الإذن اختياري، ويُستخدم فقط لإظهار بطاقة الذكر. يمكنك إيقافها متى شئت.', style: TextStyle(fontSize: 12, color: Colors.black54)),
         ]))),
-      const Card(child: ListTile(leading: Icon(Icons.volume_up), title: Text('الأذان والتنبيهات'),
-        subtitle: Text('تنبيهات محلية لمواقيت الصلوات الخمس؛ تُضبط من صفحة الصلاة. صوت التنبيه الافتراضي للهاتف، وملف الأذان الكامل قيد الإضافة والاختبار.'))),
+      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [Icon(Icons.schedule, color: green), SizedBox(width: 10), Text('شكل الساعة', style: TextStyle(fontWeight: FontWeight.bold))]),
+        const SizedBox(height: 10),
+        ValueListenableBuilder<String>(valueListenable: clockStyle, builder: (context, style, _) => SegmentedButton<String>(
+          segments: const [ButtonSegment(value: 'digital', label: Text('رقمية'), icon: Icon(Icons.av_timer)), ButtonSegment(value: 'analog', label: Text('عقارب'), icon: Icon(Icons.watch_later_outlined)), ButtonSegment(value: 'minimal', label: Text('بسيطة'), icon: Icon(Icons.more_time))],
+          selected: {style}, onSelectionChanged: (value) async { clockStyle.value = value.first; final prefs = await SharedPreferences.getInstance(); await prefs.setString('clock_style', value.first); })),
+      ]))),
+      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [Icon(Icons.volume_up, color: green), SizedBox(width: 10), Text('اختيار صوت الأذان', style: TextStyle(fontWeight: FontWeight.bold))]),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(value: selectedAdhanSound, decoration: const InputDecoration(labelText: 'صوت المؤذن', border: OutlineInputBorder()),
+          items: adhanSoundLabels.entries.map((e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value))).toList(),
+          onChanged: (value) async { if (value == null) return; selectedAdhanSound = value; final prefs = await SharedPreferences.getInstance(); await prefs.setString('adhan_sound', value); if (mounted) setState(() {}); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الصوت. أوقف التنبيهات ثم فعّلها مجدداً لتطبيقه.'))); }),
+        const SizedBox(height: 6), const Text('الصوت المختار يُستعمل في تنبيهات الصلاة. بعد تغييره، أعد تفعيل التنبيهات لتحديث المواعيد.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+      ]))),
+      const Card(child: ListTile(leading: Icon(Icons.volume_up), title: Text('تنبيهات الصلاة'), subtitle: Text('تُفعّل من صفحة الصلاة، ويمكنك تغيير صوت الأذان من الإعدادات.'))),
       const Card(child: ListTile(leading: Icon(Icons.calculate), title: Text('طريقة الحساب'),
         subtitle: Text('رابطة العالم الإسلامي - قابلة للتغيير.'))),
       const Card(child: ListTile(leading: Icon(Icons.shield_outlined, color: green), title: Text('الخصوصية'),
         subtitle: Text('لا يتطلب التطبيق حساباً، ولا يرسل إحداثيات GPS إلى خادم خارجي.'))),
     ]);
   }
+}
+
+
+class ClockCard extends StatelessWidget {
+  final String style; final DateTime now;
+  const ClockCard({super.key, required this.style, required this.now});
+  String get time => now.hour.toString().padLeft(2, '0') + ':' + now.minute.toString().padLeft(2, '0');
+  @override Widget build(BuildContext context) {
+    final color = style == 'minimal' ? dark : Colors.white;
+    return Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: style == 'minimal' ? const Color(0xFFF0EBDD) : dark, borderRadius: BorderRadius.circular(22), border: Border.all(color: gold, width: 1.2)),
+      child: Row(children: [
+        if (style == 'analog') SizedBox(width: 84, height: 84, child: CustomPaint(painter: MiniClockPainter(now: now)))
+        else Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('الساعة الآن', style: TextStyle(color: color.withValues(alpha: .7), fontSize: 13)),
+          Text(style == 'minimal' ? time : time + ':' + now.second.toString().padLeft(2, '0'), style: TextStyle(color: color, fontSize: 34, fontWeight: FontWeight.bold)),
+          Text(now.year.toString() + '/' + now.month.toString().padLeft(2, '0') + '/' + now.day.toString().padLeft(2, '0'), style: TextStyle(color: color.withValues(alpha: .7), fontSize: 12)),
+        ])),
+        if (style == 'analog') Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [const Text('الوقت الآن', style: TextStyle(color: Colors.white70)), Text(time, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.bold)), const Text('ساعة محلية', style: TextStyle(color: Colors.white70, fontSize: 12))]))
+        else const Icon(Icons.access_time_filled, color: gold, size: 30),
+      ]));
+  }
+}
+
+class MiniClockPainter extends CustomPainter {
+  final DateTime now; MiniClockPainter({required this.now});
+  @override void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2); final r = size.width * .46;
+    canvas.drawCircle(c, r, Paint()..color = Colors.white);
+    canvas.drawCircle(c, r, Paint()..color = gold..style = PaintingStyle.stroke..strokeWidth = 3);
+    for (var i = 0; i < 12; i++) { final a = i * math.pi / 6 - math.pi / 2; final p1 = c + Offset(math.cos(a) * r * .78, math.sin(a) * r * .78); final p2 = c + Offset(math.cos(a) * r * .9, math.sin(a) * r * .9); canvas.drawLine(p1, p2, Paint()..color = dark..strokeWidth = 2.2..strokeCap = StrokeCap.round); }
+    void hand(double angle, double length, double width, Color color) { final end = c + Offset(math.cos(angle - math.pi / 2) * length, math.sin(angle - math.pi / 2) * length); canvas.drawLine(c, end, Paint()..color = color..strokeWidth = width..strokeCap = StrokeCap.round); }
+    hand((now.hour % 12 + now.minute / 60) * math.pi / 6, r * .48, 4, dark); hand(now.minute * math.pi / 30, r * .68, 2.8, green); canvas.drawCircle(c, 4, Paint()..color = gold);
+  }
+  @override bool shouldRepaint(covariant MiniClockPainter oldDelegate) => oldDelegate.now.second != now.second;
 }
