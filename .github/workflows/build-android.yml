@@ -281,7 +281,7 @@ jobs:
               'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
               'android.permission.RECEIVE_BOOT_COMPLETED',
           ]
-          match = re.search(r'<manifest\b[^>]*>', s)
+          match = re.search(r'<manifest[^>]*>', s)
           if not match:
               raise SystemExit('AndroidManifest.xml has no manifest root element')
           missing = [name for name in permissions if name not in s]
