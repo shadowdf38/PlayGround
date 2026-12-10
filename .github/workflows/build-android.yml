@@ -41,6 +41,10 @@ jobs:
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/raw
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Beautiful_adhan.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_beautiful.ogg
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Muslim_calling_to_prayer.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_classic.ogg
+          mkdir -p /tmp/alsalawat_build/assets/audio
+          curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Iqamah.ogg' -o /tmp/alsalawat_build/assets/audio/iqama.ogg
+          test -s /tmp/alsalawat_build/assets/audio/iqama.ogg
+          test "$(stat -c%s /tmp/alsalawat_build/assets/audio/iqama.ogg)" -gt 100000
           cat > /tmp/alsalawat_build/android/app/src/main/res/raw/keep.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources xmlns:tools="http://schemas.android.com/tools"
