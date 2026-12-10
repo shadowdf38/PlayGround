@@ -243,51 +243,47 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
   @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed)_locate();}
   Future<void> _locate() async {
     if (busy || !mounted) return;
-    setState(() { busy = true; message = 'جارٍ فحص GPS...'; });
+    setState(() { busy = true; message = 'نفحص إعدادات الموقع...'; });
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('GPS مطفأ. فعّله من الهاتف ثم اضغط تحديث الموقع.');
+      final enabled = await Geolocator.isLocationServiceEnabled().timeout(const Duration(seconds: 4));
+      if (!enabled) throw Exception('خدمة الموقع مطفأة. فعّل GPS ثم اضغط تحديث الموقع.');
+      var permission = await Geolocator.checkPermission().timeout(const Duration(seconds: 4));
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission().timeout(const Duration(seconds: 20));
       }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception('إذن الموقع غير مفعّل. اسمح للتطبيق بالوصول للموقع من الإعدادات.');
+        throw Exception('إذن الموقع مرفوض. افتح إعدادات التطبيق واسمح بالموقع أثناء الاستخدام.');
       }
 
-      // Apply a cached fix immediately; never leave the page waiting for GPS.
       Position? cached;
-      try { cached = await Geolocator.getLastKnownPosition(); } catch (_) {}
+      try {
+        cached = await Geolocator.getLastKnownPosition().timeout(const Duration(seconds: 3));
+      } catch (_) {}
       if (cached != null) {
         await _applyPosition(cached);
-        if (mounted) setState(() => message = 'آخر موقع محفوظ — نتحقق من موقعك الحالي...');
+        if (mounted) setState(() => message = 'نعرض آخر موقع محفوظ ونحاول تحديثه...');
       }
 
       Position? fresh;
       try {
         fresh = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 12),
-          ),
-        );
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 10)),
+        ).timeout(const Duration(seconds: 12));
       } catch (_) {
         try {
           fresh = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.low,
-              timeLimit: Duration(seconds: 8),
-            ),
-          );
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 7)),
+          ).timeout(const Duration(seconds: 9));
         } catch (_) {}
       }
       if (fresh != null) {
         await _applyPosition(fresh);
         _watchLocation();
       } else if (cached != null) {
-        if (mounted) setState(() => message = 'الموقع محفوظ وصالح مؤقتاً؛ تعذّر تحديث GPS الآن. اضغط تحديث لاحقاً.');
+        if (mounted) setState(() => message = 'الموقع المحفوظ ظاهر. تعذّر جلب إشارة جديدة؛ جرّب قرب نافذة أو في الخارج.');
         _watchLocation();
       } else {
-        throw Exception('لم يصل GPS للموقع خلال 20 ثانية. تأكد من تفعيل الموقع ودقة Google ثم أعد المحاولة.');
+        throw Exception('لم يستجب GPS. تأكد من تفعيل الموقع ودقة Google، ثم أعد المحاولة.');
       }
     } catch (e) {
       if (mounted) setState(() => message = e.toString().replaceFirst('Exception: ', ''));
@@ -295,9 +291,10 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
       if (mounted) setState(() => busy = false);
     }
   }
+
   Future<void> _applyPosition(Position pos) async {
     var label='موقعك الحالي';
-    try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude); if(marks.isNotEmpty){final x=marks.first; final a=[x.locality,x.administrativeArea,x.country].where((v)=>v!=null&&v.trim().isNotEmpty).toSet(); if(a.isNotEmpty)label=a.join('، ');} } catch(_){}
+    try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude).timeout(const Duration(seconds: 4)); if(marks.isNotEmpty){final x=marks.first; final a=[x.locality,x.administrativeArea,x.country].where((v)=>v!=null&&v.trim().isNotEmpty).toSet(); if(a.isNotEmpty)label=a.join('، ');} } catch(_){}
     final coords=Coordinates(pos.latitude,pos.longitude);
     final params=CalculationMethod.muslim_world_league.getParameters();
     params.madhab=Madhab.shafi;
@@ -320,7 +317,6 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     if (!mounted) return;
     final enabled = prefs.getBool('prayer_reminders_enabled') ?? false;
     setState(() => remindersEnabled = enabled);
-    if (enabled) _locate();
   }
   Future<void> _togglePrayerReminders() async {
     if (schedulingReminders) return;
@@ -687,54 +683,159 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted) setState(() => overlayMessage = 'تعذر الإيقاف: ${e.message ?? ""}');
     }
   }
+  Widget _panel({required IconData icon, required String title, required String subtitle, required Widget child}) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: const Color(0xFFE9E5D9)),
+        boxShadow: [BoxShadow(color: dark.withValues(alpha: .065), blurRadius: 16, offset: const Offset(0, 7))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 43, height: 43, decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF0B765F), Color(0xFF063F35)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: gold.withValues(alpha: .8)),
+            boxShadow: [BoxShadow(color: dark.withValues(alpha: .18), blurRadius: 9, offset: const Offset(0, 4))]),
+            child: Icon(icon, color: gold, size: 22)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: dark)),
+            const SizedBox(height: 2),
+            Text(subtitle, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          ])),
+        ]),
+        const SizedBox(height: 15),
+        child,
+      ]),
+    );
+  }
+
   @override Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('الإعدادات', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: dark)),
-      const Card(child: ListTile(leading: Icon(Icons.gps_fixed, color: green), title: Text('الموقع التلقائي'),
-        subtitle: Text('يتم تحديث الموقع عند فتح التطبيق أو العودة إليه. لا يُرسل موقعك إلى خادم خارجي.'))),
-      Card(color: Colors.white, child: ListTile(leading: const Icon(Icons.widgets, color: green),
-        title: const Text('أذكار على الشاشة الرئيسية'),
-        subtitle: const Text('أضف ويدجت الصلوات من قائمة Widgets في هاتفك.'),
-        trailing: const Icon(Icons.touch_app, color: gold),
-        onTap: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
-          title: const Text('إضافة ويدجت الأذكار'),
-          content: const Text('اضغط مطولاً على مكان فارغ في الشاشة الرئيسية، ثم اختر الأدوات أو Widgets، وابحث عن «الصلوات» وأضف بطاقة الأذكار.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
-        )))),
-      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [Icon(Icons.auto_awesome, color: green), SizedBox(width: 10), Text('الذكر العائم فوق التطبيقات', style: TextStyle(fontWeight: FontWeight.bold))]),
-          const SizedBox(height: 8), Text(overlayMessage, style: const TextStyle(height: 1.5)),
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 16, 18, 28), children: [
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF0B765F), Color(0xFF063F35), Color(0xFF032C26)]),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: gold, width: 1.2),
+          boxShadow: [BoxShadow(color: dark.withValues(alpha: .22), blurRadius: 20, offset: const Offset(0, 9))],
+        ),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('تخصيص تجربتك', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 5),
+            const Text('اضبط التطبيق بالطريقة التي تناسبك', style: TextStyle(color: Color(0xFFD5E6DF), fontSize: 12)),
+          ])),
+          Container(width: 70, height: 70, decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const RadialGradient(colors: [Color(0xFFFFE9AE), Color(0xFFD5AB58), Color(0xFF8B6528)]),
+            border: Border.all(color: const Color(0xFFFFF0C9), width: 2),
+            boxShadow: [BoxShadow(color: gold.withValues(alpha: .35), blurRadius: 16, offset: const Offset(0, 6))]),
+            child: const Icon(Icons.tune_rounded, color: dark, size: 34)),
+        ]),
+      ),
+      const SizedBox(height: 18),
+      _panel(icon: Icons.my_location_rounded, title: 'الموقع والخصوصية',
+        subtitle: 'تحديث المواقيت حسب مكانك الحالي',
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('يُحدّث التطبيق موقعك عند فتحه والعودة إليه. لا تُرسل إحداثيات GPS إلى خادم خارجي.',
+            style: TextStyle(height: 1.6, fontSize: 13, color: Colors.black87)),
+          SizedBox(height: 8),
+          Row(children: [Icon(Icons.shield_rounded, color: green, size: 17), SizedBox(width: 7),
+            Text('بيانات الموقع تبقى على جهازك', style: TextStyle(color: green, fontWeight: FontWeight.w700, fontSize: 12))]),
+        ])),
+      _panel(icon: Icons.watch_rounded, title: 'مظهر الساعة', subtitle: 'اختر التصميم الذي يظهر في الصفحة الرئيسية',
+        child: ValueListenableBuilder<String>(valueListenable: clockStyle, builder: (context, style, _) =>
+          Wrap(spacing: 9, runSpacing: 9, children: [
+            for (final option in [
+              ('digital', 'رقمية', Icons.av_timer_rounded),
+              ('analog', 'عقارب', Icons.watch_later_rounded),
+              ('minimal', 'هادئة', Icons.more_time_rounded),
+            ])
+              ChoiceChip(
+                selected: style == option.$1,
+                avatar: Icon(option.$3, size: 18, color: style == option.$1 ? gold : green),
+                label: Text(option.$2),
+                selectedColor: dark,
+                backgroundColor: const Color(0xFFF3F1E9),
+                labelStyle: TextStyle(color: style == option.$1 ? Colors.white : dark, fontWeight: FontWeight.w700),
+                side: BorderSide(color: style == option.$1 ? gold : const Color(0xFFE2DED2)),
+                onSelected: (_) async {
+                  clockStyle.value = option.$1;
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setString('clock_style', option.$1);
+                },
+              ),
+          ]))),
+      _panel(icon: Icons.notifications_active_rounded, title: 'صوت الأذان',
+        subtitle: 'اختر صوت المؤذن المفضل لديك',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          DropdownButtonFormField<String>(
+            value: selectedAdhanSound,
+            decoration: InputDecoration(filled: true, fillColor: const Color(0xFFF7F6F1),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)),
+            items: adhanSoundLabels.entries.map((e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value))).toList(),
+            onChanged: (value) async {
+              if (value == null) return;
+              selectedAdhanSound = value;
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('adhan_sound', value);
+              if (mounted) setState(() {});
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الصوت. أعد تفعيل التنبيهات لتطبيقه.')));
+            }),
+          const SizedBox(height: 10),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: () async {
+              try { await PrayerNotificationManager.previewSelectedAdhan(); }
+              catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')))); }
+            },
+            icon: const Icon(Icons.play_circle_outline_rounded), label: const Text('تجربة صوت الأذان'),
+            style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: green),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), padding: const EdgeInsets.all(13)))),
+        ])),
+      _panel(icon: Icons.auto_awesome_rounded, title: 'الذكر العائم',
+        subtitle: 'ذكر يظهر فوق التطبيقات الأخرى',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(overlayMessage, style: const TextStyle(height: 1.5, fontSize: 13, color: Colors.black87)),
           const SizedBox(height: 12),
           SizedBox(width: double.infinity, child: FilledButton.icon(
             onPressed: checking ? null : (overlayEnabled ? _disableOverlay : _enableOverlay),
-            icon: checking ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(overlayEnabled ? Icons.stop_circle : Icons.play_circle),
-            label: Text(checking ? 'يرجى الانتظار' : (overlayEnabled ? 'إيقاف الذكر العائم' : 'تفعيل الذكر العائم')),
+            icon: checking ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Icon(overlayEnabled ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded),
+            label: Text(checking ? 'يرجى الانتظار...' : (overlayEnabled ? 'إيقاف الذكر العائم' : 'تفعيل الذكر العائم')),
+            style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           )),
-          const Text('هذا الإذن اختياري، ويُستخدم فقط لإظهار بطاقة الذكر. يمكنك إيقافها متى شئت.', style: TextStyle(fontSize: 12, color: Colors.black54)),
-        ]))),
-      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [Icon(Icons.schedule, color: green), SizedBox(width: 10), Text('شكل الساعة', style: TextStyle(fontWeight: FontWeight.bold))]),
-        const SizedBox(height: 10),
-        ValueListenableBuilder<String>(valueListenable: clockStyle, builder: (context, style, _) => SegmentedButton<String>(
-          segments: const [ButtonSegment(value: 'digital', label: Text('رقمية'), icon: Icon(Icons.av_timer)), ButtonSegment(value: 'analog', label: Text('عقارب'), icon: Icon(Icons.watch_later_outlined)), ButtonSegment(value: 'minimal', label: Text('بسيطة'), icon: Icon(Icons.more_time))],
-          selected: {style}, onSelectionChanged: (value) async { clockStyle.value = value.first; final prefs = await SharedPreferences.getInstance(); await prefs.setString('clock_style', value.first); })),
-      ]))),
-      Card(color: Colors.white, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [Icon(Icons.volume_up, color: green), SizedBox(width: 10), Text('اختيار صوت الأذان', style: TextStyle(fontWeight: FontWeight.bold))]),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(value: selectedAdhanSound, decoration: const InputDecoration(labelText: 'صوت المؤذن', border: OutlineInputBorder()),
-          items: adhanSoundLabels.entries.map((e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value))).toList(),
-          onChanged: (value) async { if (value == null) return; selectedAdhanSound = value; final prefs = await SharedPreferences.getInstance(); await prefs.setString('adhan_sound', value); if (mounted) setState(() {}); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الصوت. أوقف التنبيهات ثم فعّلها مجدداً لتطبيقه.'))); }),
-        const SizedBox(height: 10),
-        SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () async { try { await PrayerNotificationManager.previewSelectedAdhan(); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')))); } }, icon: const Icon(Icons.play_arrow), label: const Text('استمع للصوت'))),
-        const SizedBox(height: 6), const Text('الصوت المختار يُستعمل في تنبيهات الصلاة. بعد تغييره، أعد تفعيل التنبيهات لتحديث المواعيد.', style: TextStyle(fontSize: 12, color: Colors.black54)),
-      ]))),
-      const Card(child: ListTile(leading: Icon(Icons.volume_up), title: Text('تنبيهات الصلاة'), subtitle: Text('تُفعّل من صفحة الصلاة، ويمكنك تغيير صوت الأذان من الإعدادات.'))),
-      const Card(child: ListTile(leading: Icon(Icons.calculate), title: Text('طريقة الحساب'),
-        subtitle: Text('رابطة العالم الإسلامي - قابلة للتغيير.'))),
-      const Card(child: ListTile(leading: Icon(Icons.shield_outlined, color: green), title: Text('الخصوصية'),
-        subtitle: Text('لا يتطلب التطبيق حساباً، ولا يرسل إحداثيات GPS إلى خادم خارجي.'))),
+          const SizedBox(height: 7),
+          const Text('هذا الإذن اختياري ويمكنك إيقافه في أي وقت.', style: TextStyle(fontSize: 11, color: Colors.black54)),
+        ])),
+      _panel(icon: Icons.widgets_rounded, title: 'ويدجت الشاشة الرئيسية',
+        subtitle: 'شاهد الذكر دون فتح التطبيق',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('أضف ويدجت الصلوات من قائمة الأدوات في هاتفك.', style: TextStyle(fontSize: 13, height: 1.5)),
+          const SizedBox(height: 9),
+          OutlinedButton.icon(
+            onPressed: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
+              title: const Text('إضافة ويدجت الأذكار'),
+              content: const Text('اضغط مطولاً على مكان فارغ في الشاشة الرئيسية، ثم اختر الأدوات أو Widgets، وابحث عن «الصلوات» وأضف البطاقة.'),
+              actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
+            )),
+            icon: const Icon(Icons.add_to_home_screen_rounded), label: const Text('طريقة الإضافة'),
+          ),
+        ])),
+      Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(
+        color: const Color(0xFFEAF1EC), borderRadius: BorderRadius.circular(18), border: Border.all(color: green.withValues(alpha: .12))),
+        child: const Row(children: [
+          Icon(Icons.verified_user_rounded, color: green),
+          SizedBox(width: 10),
+          Expanded(child: Text('تطبيق الصلوات — خصوصيتك وراحتك أولويتنا.', style: TextStyle(color: dark, fontSize: 12, fontWeight: FontWeight.w600))),
+        ])),
     ]);
   }
 }
