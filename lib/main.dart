@@ -60,9 +60,9 @@ class HijriCalendarCard extends StatelessWidget {
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('التاريخ الهجري',style:TextStyle(color:Color(0xFFD8E8E1),fontSize:12,fontWeight:FontWeight.w600)),
           const SizedBox(height:5),
-          Text('\${h.day} \${_hijriMonths[h.month-1]}',style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:21,fontWeight:FontWeight.w900)),
+          Text('${h.day} ${_hijriMonths[h.month-1]}',style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:21,fontWeight:FontWeight.w900)),
           const SizedBox(height:2),
-          Text('\${h.year} هـ',style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.bold)),
+          Text('${h.year} هـ',style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.bold)),
         ])),
         const Icon(Icons.auto_awesome,color:gold,size:22),
       ]));
