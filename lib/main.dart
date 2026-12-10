@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter_compass/flutter_compass.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
@@ -739,9 +740,47 @@ class SettingsPage extends StatefulWidget {
   @override State<SettingsPage> createState() => _SettingsPageState();
 }
 class _SettingsPageState extends State<SettingsPage> {
+  final AudioPlayer _iqamaPlayer = AudioPlayer();
+  StreamSubscription<PlayerState>? _iqamaStateSubscription;
+  bool _iqamaPlaying = false;
+  String _iqamaStatus = 'صوت الإقامة جاهز للتشغيل عند استعداد الإمام.';
   bool overlayEnabled = false;
   bool checking = false;
   String overlayMessage = 'يمكن عرض ذكر صغير فوق التطبيقات بعد منح الإذن يدوياً.';
+  @override
+  void initState() {
+    super.initState();
+    _iqamaStateSubscription = _iqamaPlayer.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _iqamaPlaying = state == PlayerState.playing;
+        if (state == PlayerState.completed) _iqamaStatus = 'اكتمل صوت الإقامة.';
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _iqamaStateSubscription?.cancel();
+    _iqamaPlayer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleIqamaPlayback() async {
+    try {
+      if (_iqamaPlaying) {
+        await _iqamaPlayer.stop();
+        if (mounted) setState(() => _iqamaStatus = 'تم إيقاف صوت الإقامة.');
+      } else {
+        await _iqamaPlayer.stop();
+        await _iqamaPlayer.play(AssetSource('audio/iqama.ogg'));
+        if (mounted) setState(() => _iqamaStatus = 'صوت الإقامة يعمل الآن.');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _iqamaStatus = 'تعذر تشغيل الإقامة: ${e.toString()}');
+    }
+  }
+
   Future<void> _enableOverlay() async {
     setState(() { checking = true; overlayMessage = 'جارٍ التحقق من إذن الظهور فوق التطبيقات...'; });
     try {
@@ -885,6 +924,23 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: const Icon(Icons.play_circle_outline_rounded), label: const Text('تجربة صوت الأذان'),
             style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: green),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), padding: const EdgeInsets.all(13)))),
+        ])),
+      _panel(icon: Icons.record_voice_over_rounded, title: 'صوت الإقامة',
+        subtitle: 'شغّل الإقامة يدوياً عندما يستعد الإمام لإقامة الصلاة',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_iqamaStatus, style: const TextStyle(height: 1.5, fontSize: 13, color: Colors.black87)),
+          const SizedBox(height: 10),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: _toggleIqamaPlayback,
+            icon: Icon(_iqamaPlaying ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded),
+            label: Text(_iqamaPlaying ? 'إيقاف الإقامة' : 'تشغيل الإقامة'),
+            style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+          )),
+          const SizedBox(height: 6),
+          const Text('الإقامة لا تعمل تلقائياً بعد الأذان لأن وقت قيام الإمام يختلف من مسجد لآخر.',
+            style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.5)),
         ])),
       _panel(icon: Icons.auto_awesome_rounded, title: 'الذكر العائم',
         subtitle: 'ذكر يظهر فوق التطبيقات الأخرى',
