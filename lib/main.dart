@@ -15,7 +15,6 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 final ValueNotifier<String> clockStyle = ValueNotifier<String>('digital');
-final ValueNotifier<int> hijriOffset = ValueNotifier<int>(0);
 String selectedAdhanSound = 'adhan_beautiful';
 const Map<String, String> adhanSoundLabels = {
   'adhan_beautiful': 'أذان هادئ',
@@ -26,7 +25,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   clockStyle.value = prefs.getString('clock_style') ?? 'digital';
-  hijriOffset.value = prefs.getInt('hijri_offset') ?? 0;
   selectedAdhanSound = prefs.getString('adhan_sound') ?? 'adhan_beautiful';
   await _refreshAdhkarHomeWidget();
   await PrayerNotificationManager.initialize();
@@ -35,79 +33,40 @@ Future<void> main() async {
 
 
 const _hijriMonths = ['محرّم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوّال','ذو القعدة','ذو الحجة'];
-const _hijriWeek = ['ح','ن','ث','ر','خ','ج','س'];
 class _Hijri {
   final int year, month, day;
   const _Hijri(this.year,this.month,this.day);
-  static int _jd(DateTime d) {
-    final a=(14-d.month)~/12, y=d.year+4800-a, m=d.month+12*a-3;
-    return d.day+(153*m+2)~/5+365*y+y~/4-y~/100+y~/400-32045;
-  }
+  static int _jd(DateTime d) { final a=(14-d.month)~/12, y=d.year+4800-a, m=d.month+12*a-3; return d.day+(153*m+2)~/5+365*y+y~/4-y~/100+y~/400-32045; }
   static int _toJd(int y,int m,int d)=>d+(59*(m-1)+1)~/2+(y-1)*354+(3+11*y)~/30+1948440-1;
   factory _Hijri.from(DateTime date) {
-    final jd=_jd(date);
-    var y=(30*(jd-1948440)+10646)~/10631;
+    final jd=_jd(date); var y=(30*(jd-1948440)+10646)~/10631;
     var m=((jd-29-_toJd(y,1,1))/29.5).ceil()+1;
     if(m<1)m=1;if(m>12)m=12;
-    while(m>1&&_toJd(y,m,1)>jd){m--;}
-    while(m<12&&_toJd(y,m+1,1)<=jd){m++;}
+    while(m>1&&_toJd(y,m,1)>jd){m--;} while(m<12&&_toJd(y,m+1,1)<=jd){m++;}
     return _Hijri(y,m,jd-_toJd(y,m,1)+1);
   }
-  static DateTime gregorian(int y,int m,int day) {
-    final jd=_toJd(y,m,day), a=jd+32044, b=(4*a+3)~/146097, c=a-(146097*b)~/4;
-    final d=(4*c+3)~/1461, e=c-(1461*d)~/4, mm=(5*e+2)~/153;
-    return DateTime(100*b+d-4800+mm~/10,mm+3-12*(mm~/10),e-(153*mm+2)~/5+1);
-  }
 }
-class HijriCalendarCard extends StatefulWidget {
+class HijriCalendarCard extends StatelessWidget {
   const HijriCalendarCard({super.key});
-  @override State<HijriCalendarCard> createState()=>_HijriCalendarCardState();
-}
-class _HijriCalendarCardState extends State<HijriCalendarCard> {
-  late int year,month;
-  @override void initState(){super.initState();final h=_Hijri.from(DateTime.now().add(Duration(days:hijriOffset.value)));year=h.year;month=h.month;}
-  void move(int d){setState((){month+=d;if(month<1){month=12;year--;}if(month>12){month=1;year++;}});}
-  @override Widget build(BuildContext context)=>ValueListenableBuilder<int>(valueListenable:hijriOffset,builder:(context,offset,_){
-    final today=_Hijri.from(DateTime.now().add(Duration(days:offset)));
-    final first=_Hijri.gregorian(year,month,1);
-    final next=month==12?_Hijri.gregorian(year+1,1,1):_Hijri.gregorian(year,month+1,1);
-    final count=next.difference(first).inDays, start=first.weekday%7;
-    return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(
-      gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF0B705A),Color(0xFF063F35),Color(0xFF032D27)]),
-      borderRadius:BorderRadius.circular(24),border:Border.all(color:gold,width:1.2),
-      boxShadow:[BoxShadow(color:dark.withValues(alpha:.2),blurRadius:18,offset:const Offset(0,8))]),
-      child:Column(children:[
-        Row(children:[const Icon(Icons.nightlight_round,color:gold,size:24),const SizedBox(width:8),
-          const Expanded(child:Text('التقويم الهجري',style:TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.w900))),
-          IconButton(onPressed:()=>move(-1),icon:const Icon(Icons.chevron_right,color:gold)),
-          IconButton(onPressed:()=>move(1),icon:const Icon(Icons.chevron_left,color:gold))]),
-        Container(width:double.infinity,padding:const EdgeInsets.symmetric(vertical:12),
-          decoration:BoxDecoration(color:Colors.white.withValues(alpha:.09),borderRadius:BorderRadius.circular(15)),
-          child:Column(children:[
-            Text('${today.day} ${_hijriMonths[today.month-1]} ${today.year} هـ',
-              style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:20,fontWeight:FontWeight.w900)),
-            const SizedBox(height:3),
-            Text('الموافق ${DateTime.now().add(Duration(days:offset)).day}/${DateTime.now().add(Duration(days:offset)).month}/${DateTime.now().add(Duration(days:offset)).year} م',
-              style:const TextStyle(color:Color(0xFFD8E8E1),fontSize:11))])),
-        const SizedBox(height:12),
-        Text('${_hijriMonths[month-1]} ${year} هـ',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),
-        const SizedBox(height:8),
-        Row(children:_hijriWeek.map((d)=>Expanded(child:Center(child:Text(d,style:const TextStyle(color:gold,fontWeight:FontWeight.bold))))).toList()),
-        const SizedBox(height:6),
-        for(var r=0;r<6;r++) Row(children:[
-          for(var c=0;c<7;c++) Expanded(child:Builder(builder:(context){
-            final day=r*7+c-start+1;
-            if(day<1||day>count)return const SizedBox(height:35);
-            final selected=year==today.year&&month==today.month&&day==today.day;
-            return Container(height:32,margin:const EdgeInsets.all(2),
-              decoration:selected?BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFFFE9AE),Color(0xFFD8B66A)]),borderRadius:BorderRadius.circular(10)):null,
-              child:Center(child:Text('\$day',style:TextStyle(color:selected?dark:Colors.white,fontWeight:selected?FontWeight.w900:FontWeight.normal))));
-          }))
-        ]),
-        const SizedBox(height:5),
-        const Text('قد يختلف دخول الشهر يوماً حسب رؤية الهلال والبلد.',style:TextStyle(color:Color(0xFFD5E4DD),fontSize:10))
+  @override Widget build(BuildContext context) {
+    final h=_Hijri.from(DateTime.now());
+    return Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:20,vertical:18),
+      decoration:BoxDecoration(gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF0B705A),Color(0xFF063F35),Color(0xFF032D27)]),
+        borderRadius:BorderRadius.circular(24),border:Border.all(color:gold,width:1.2),
+        boxShadow:[BoxShadow(color:dark.withValues(alpha:.2),blurRadius:18,offset:const Offset(0,8))]),
+      child:Row(children:[
+        Container(width:52,height:52,decoration:BoxDecoration(shape:BoxShape.circle,gradient:const LinearGradient(colors:[Color(0xFFFFE9AE),Color(0xFFD8B66A)])),child:const Icon(Icons.nightlight_round,color:dark,size:29)),
+        const SizedBox(width:15),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('التاريخ الهجري',style:TextStyle(color:Color(0xFFD8E8E1),fontSize:12,fontWeight:FontWeight.w600)),
+          const SizedBox(height:5),
+          Text('\${h.day} \${_hijriMonths[h.month-1]}',style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:21,fontWeight:FontWeight.w900)),
+          const SizedBox(height:2),
+          Text('\${h.year} هـ',style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.bold)),
+        ])),
+        const Icon(Icons.auto_awesome,color:gold,size:22),
       ]));
-  });
+  }
 }
 
 const _homeAdhkar = <String>[
@@ -865,16 +824,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ]),
       ),
       const SizedBox(height: 18),
-      _panel(icon: Icons.calendar_month_rounded, title: 'ضبط التقويم الهجري',
-        subtitle: 'صحّح التاريخ حسب رؤية الهلال في بلدك',
-        child: ValueListenableBuilder<int>(valueListenable: hijriOffset, builder: (context, value, _) => Row(children: [
-          const Expanded(child: Text('تصحيح التاريخ', style: TextStyle(fontWeight: FontWeight.w700, color: dark))),
-          IconButton(onPressed: value <= -2 ? null : () async { hijriOffset.value=value-1; final p=await SharedPreferences.getInstance(); await p.setInt('hijri_offset',hijriOffset.value); },
-            icon: const Icon(Icons.remove_circle_outline_rounded,color:green)),
-          Text(value==0?'0 يوم':(value>0?'+\$value يوم':'\$value يوم'),style:const TextStyle(fontWeight:FontWeight.w900,color:dark)),
-          IconButton(onPressed: value >= 2 ? null : () async { hijriOffset.value=value+1; final p=await SharedPreferences.getInstance(); await p.setInt('hijri_offset',hijriOffset.value); },
-            icon: const Icon(Icons.add_circle_outline_rounded,color:green)),
-        ]))),
       _panel(icon: Icons.my_location_rounded, title: 'الموقع والخصوصية',
         subtitle: 'تحديث المواقيت حسب مكانك الحالي',
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -891,6 +840,9 @@ class _SettingsPageState extends State<SettingsPage> {
               ('digital', 'رقمية', Icons.av_timer_rounded),
               ('analog', 'عقارب', Icons.watch_later_rounded),
               ('minimal', 'هادئة', Icons.more_time_rounded),
+              ('neon', 'نيون', Icons.bolt_rounded),
+              ('classic', 'كلاسيكية', Icons.watch_rounded),
+              ('large', 'كبيرة', Icons.timer_rounded),
             ])
               ChoiceChip(
                 selected: style == option.$1,
@@ -1111,17 +1063,28 @@ class ClockCard extends StatelessWidget {
   const ClockCard({super.key, required this.style, required this.now});
   String get time => now.hour.toString().padLeft(2, '0') + ':' + now.minute.toString().padLeft(2, '0');
   @override Widget build(BuildContext context) {
-    final color = style == 'minimal' ? dark : Colors.white;
-    return Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: style == 'minimal' ? const Color(0xFFF0EBDD) : dark, borderRadius: BorderRadius.circular(22), border: Border.all(color: gold, width: 1.2)),
-      child: Row(children: [
-        if (style == 'analog') SizedBox(width: 84, height: 84, child: CustomPaint(painter: MiniClockPainter(now: now)))
-        else Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('الساعة الآن', style: TextStyle(color: color.withValues(alpha: .7), fontSize: 13)),
-          Text(style == 'minimal' ? time : time + ':' + now.second.toString().padLeft(2, '0'), style: TextStyle(color: color, fontSize: 34, fontWeight: FontWeight.bold)),
-          Text(now.year.toString() + '/' + now.month.toString().padLeft(2, '0') + '/' + now.day.toString().padLeft(2, '0'), style: TextStyle(color: color.withValues(alpha: .7), fontSize: 12)),
-        ])),
-        if (style == 'analog') Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [const Text('الوقت الآن', style: TextStyle(color: Colors.white70)), Text(time, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.bold)), const Text('ساعة محلية', style: TextStyle(color: Colors.white70, fontSize: 12))]))
-        else const Icon(Icons.access_time_filled, color: gold, size: 30),
+    final seconds=now.second.toString().padLeft(2,'0');
+    if(style=='analog') return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF0B705A),dark]),borderRadius:BorderRadius.circular(24),border:Border.all(color:gold,width:1.2)),
+      child:Row(children:[SizedBox(width:92,height:92,child:CustomPaint(painter:MiniClockPainter(now:now))),const SizedBox(width:18),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('الساعة الآن',style:TextStyle(color:Colors.white70,fontSize:13)),
+          Text(time,style:const TextStyle(color:Colors.white,fontSize:32,fontWeight:FontWeight.w900)),Text(seconds+' ثانية',style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:12))]))]));
+    final neon=style=='neon', classic=style=='classic', large=style=='large', minimal=style=='minimal';
+    final bg=neon?const Color(0xFF101B2C):(classic||minimal?const Color(0xFFF0EBDD):dark);
+    final fg=(classic||minimal)?dark:Colors.white;
+    return Container(width:double.infinity,padding:EdgeInsets.symmetric(horizontal:20,vertical:large?25:18),
+      decoration:BoxDecoration(gradient:neon?const LinearGradient(colors:[Color(0xFF111827),Color(0xFF172554)]):null,color:neon?null:bg,
+        borderRadius:BorderRadius.circular(23),border:Border.all(color:neon?const Color(0xFF60A5FA):gold,width:1.2),
+        boxShadow:neon?[BoxShadow(color:const Color(0xFF60A5FA).withValues(alpha:.22),blurRadius:18,spreadRadius:1)]:[]),
+      child:Column(crossAxisAlignment:large?CrossAxisAlignment.center:CrossAxisAlignment.start,children:[
+        Row(children:[Icon(neon?Icons.bolt_rounded:Icons.access_time_filled,color:neon?const Color(0xFF93C5FD):gold,size:20),const SizedBox(width:8),
+          Text('الساعة الآن',style:TextStyle(color:fg.withValues(alpha:.75),fontSize:13,fontWeight:FontWeight.w600)),const Spacer(),
+          Text('التوقيت المحلي',style:TextStyle(color:fg.withValues(alpha:.6),fontSize:10))]),
+        const SizedBox(height:8),
+        Text(large?time+' : '+seconds:(minimal?time:time+':'+seconds),textAlign:large?TextAlign.center:TextAlign.start,
+          style:TextStyle(color:neon?const Color(0xFF93C5FD):fg,fontSize:large?43:(neon?39:35),fontWeight:FontWeight.w900,letterSpacing:large?2:1,
+            shadows:neon?[const Shadow(color:Color(0xFF60A5FA),blurRadius:16)]:null)),
+        const SizedBox(height:5),
+        Text('\${now.year}/\${now.month.toString().padLeft(2,'0')}/\${now.day.toString().padLeft(2,'0')}',style:TextStyle(color:fg.withValues(alpha:.65),fontSize:12)),
       ]));
   }
 }
