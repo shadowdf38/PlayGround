@@ -413,26 +413,36 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         if (mounted) setState(() => message = 'نعرض آخر موقع محفوظ ونحاول تحديثه...');
       }
 
+      // Give a cold GPS fix enough time; the first fix can take longer outdoors
+      // or after Location has been disabled for a while.
       Position? fresh;
       try {
         fresh = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 10)),
-        ).timeout(const Duration(seconds: 12));
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 35),
+          ),
+        ).timeout(const Duration(seconds: 38));
       } catch (_) {
+        // Fall back to a quicker, less precise provider if a high-accuracy fix
+        // is unavailable on this device.
         try {
           fresh = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 7)),
-          ).timeout(const Duration(seconds: 9));
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 22),
+            ),
+          ).timeout(const Duration(seconds: 25));
         } catch (_) {}
       }
       if (fresh != null) {
         await _applyPosition(fresh);
         _watchLocation();
       } else if (cached != null) {
-        if (mounted) setState(() => message = 'الموقع المحفوظ ظاهر. تعذّر جلب إشارة جديدة؛ جرّب قرب نافذة أو في الخارج.');
+        if (mounted) setState(() => message = 'نعرض آخر موقع محفوظ. لم تصل إشارة GPS جديدة؛ فعّل دقة الموقع وجرّب في الخارج ثم اضغط تحديث الموقع.');
         _watchLocation();
       } else {
-        throw Exception('لم يستجب GPS. تأكد من تفعيل الموقع ودقة Google، ثم أعد المحاولة.');
+        throw Exception('ما قدرناش نجيبو الموقع. فعّل GPS ودقة الموقع من إعدادات Google، اسمح بصلاحية الموقع، وجرّب في الخارج ثم أعد المحاولة.');
       }
     } catch (e) {
       if (mounted) setState(() => message = e.toString().replaceFirst('Exception: ', ''));
