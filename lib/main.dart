@@ -18,6 +18,9 @@ import 'package:vector_math/vector_math_64.dart' show Matrix4;
 final ValueNotifier<String> clockStyle = ValueNotifier<String>('digital');
 final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier<ThemeMode>(ThemeMode.light);
 String selectedAdhanSound = 'adhan_beautiful';
+const List<String> iqamaPrayerKeys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const List<String> iqamaPrayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+List<int> iqamaDelaysMinutes = [20, 10, 10, 5, 10];
 const Map<String, String> adhanSoundLabels = {
   'adhan_beautiful': 'أذان هادئ',
   'adhan_classic': 'أذان تقليدي',
@@ -31,6 +34,7 @@ Future<void> main() async {
   clockStyle.value = prefs.getString('clock_style') ?? 'digital';
   appThemeMode.value = (prefs.getBool('dark_mode') ?? false) ? ThemeMode.dark : ThemeMode.light;
   selectedAdhanSound = prefs.getString('adhan_sound') ?? 'adhan_beautiful';
+  iqamaDelaysMinutes = List<int>.generate(5, (i) => prefs.getInt('iqama_delay_${iqamaPrayerKeys[i]}') ?? [20, 10, 10, 5, 10][i]);
   await _refreshAdhkarHomeWidget();
   await PrayerNotificationManager.initialize();
   runApp(const AlsalawatApp());
@@ -141,7 +145,7 @@ class PrayerNotificationManager {
       final values = [prayers.fajr, prayers.dhuhr, prayers.asr, prayers.maghrib, prayers.isha];
       for (var i = 0; i < values.length; i++) {
         final when = values[i];
-        if (!when.isAfter(now)) continue;
+        if (when.isAfter(now)) {
         await _plugin.zonedSchedule(
           41000 + day * 10 + i,
           'حان وقت صلاة ${prayerNames[i]}',
@@ -162,6 +166,27 @@ class PrayerNotificationManager {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
         scheduled++;
+        }
+        final iqamaWhen = when.add(Duration(minutes: iqamaDelaysMinutes[i]));
+        if (iqamaWhen.isAfter(now)) {
+          await _plugin.zonedSchedule(
+            42000 + day * 10 + i,
+            'حان وقت إقامة صلاة ${prayerNames[i]}',
+            'حان وقت الإقامة. استعد للصلاة.',
+            tz.TZDateTime.from(iqamaWhen, tz.local),
+            NotificationDetails(android: AndroidNotificationDetails(
+              'iqama_channel_v2', 'الإقامة التلقائية',
+              channelDescription: 'صوت الإقامة بعد المدة المحددة لكل صلاة',
+              sound: const RawResourceAndroidNotificationSound('iqama'),
+              playSound: true,
+              audioAttributesUsage: AudioAttributesUsage.alarm,
+              importance: Importance.max,
+              priority: Priority.high,
+            )),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          );
+          scheduled++;
+        }
       }
     }
     return scheduled;
@@ -371,6 +396,9 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     params.madhab=Madhab.shafi;
     final t=PrayerTimes.today(coords,params);
     if(!mounted)return;
+    final savedLocation = await SharedPreferences.getInstance();
+    await savedLocation.setDouble('last_latitude', pos.latitude);
+    await savedLocation.setDouble('last_longitude', pos.longitude);
     setState((){
       city=label; message='تم تحديث الموقع والمواقيت تلقائياً';
       times=[
@@ -780,7 +808,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final AudioPlayer _iqamaPlayer = AudioPlayer();
   StreamSubscription<PlayerState>? _iqamaStateSubscription;
   bool _iqamaPlaying = false;
-  String _iqamaStatus = 'صوت الإقامة جاهز للتشغيل عند استعداد الإمام.';
+  String _iqamaStatus = 'الإقامة التلقائية مضبوطة لكل صلاة.';
   bool overlayEnabled = false;
   bool checking = false;
   String overlayMessage = 'يمكن عرض ذكر صغير فوق التطبيقات بعد منح الإذن يدوياً.';
@@ -980,10 +1008,36 @@ class _SettingsPageState extends State<SettingsPage> {
             style: TextStyle(fontSize: 10, height: 1.5, color: Colors.black54)),
         ])),
       _panel(icon: Icons.record_voice_over_rounded, title: 'صوت الإقامة',
-        subtitle: 'شغّل الإقامة يدوياً عندما يستعد الإمام لإقامة الصلاة',
+        subtitle: 'حدد وقت الإقامة بعد الأذان لكل صلاة على حدة',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_iqamaStatus, style: const TextStyle(height: 1.5, fontSize: 13, color: Colors.black87)),
           const SizedBox(height: 10),
+          ...List.generate(5, (i) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              Expanded(child: Text('إقامة ${iqamaPrayerNames[i]}', style: const TextStyle(fontWeight: FontWeight.w700))),
+              SizedBox(width: 132, child: DropdownButtonFormField<int>(
+                value: iqamaDelaysMinutes[i], isExpanded: true,
+                decoration: InputDecoration(filled: true, fillColor: const Color(0xFFF7F6F1),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)),
+                items: [0, 5, 10, 15, 20, 25, 30, 35, 40].map((v) => DropdownMenuItem<int>(value: v, child: Text(v == 0 ? 'مباشرة' : 'بعد $v د'))).toList(),
+                onChanged: (value) async {
+                  if (value == null) return;
+                  iqamaDelaysMinutes[i] = value;
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setInt('iqama_delay_${iqamaPrayerKeys[i]}', value);
+                  final lat = prefs.getDouble('last_latitude'), lon = prefs.getDouble('last_longitude');
+                  if (lat != null && lon != null && (prefs.getBool('prayer_reminders_enabled') ?? false)) {
+                    try { await PrayerNotificationManager.schedulePrayerReminders(lat, lon); }
+                    catch (_) {}
+                  }
+                  if (mounted) setState(() => _iqamaStatus = 'تم حفظ وقت إقامة ${iqamaPrayerNames[i]} وتحديث التنبيهات.');
+                },
+              )),
+            ]),
+          )),
+          const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: FilledButton.icon(
             onPressed: _toggleIqamaPlayback,
             icon: Icon(_iqamaPlaying ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded),
@@ -993,7 +1047,7 @@ class _SettingsPageState extends State<SettingsPage> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           )),
           const SizedBox(height: 6),
-          const Text('الإقامة لا تعمل تلقائياً بعد الأذان لأن وقت قيام الإمام يختلف من مسجد لآخر.',
+          const Text('تعمل الإقامة تلقائياً حسب المدة التي تحددها هنا. اضبطها حسب توقيت مسجدك؛ فقد يختلف وقت إقامة الإمام الفعلي.',
             style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.5)),
         ])),
       _panel(icon: Icons.auto_awesome_rounded, title: 'الذكر العائم',
