@@ -38,6 +38,10 @@ Future<void> main() async {
   await _refreshAdhkarHomeWidget();
   await PrayerNotificationManager.initialize();
   runApp(const AlsalawatApp());
+  // Enable daily adhkar notifications by default after Android's permission prompt.
+  if (await PrayerNotificationManager.requestPermission()) {
+    await PrayerNotificationManager.scheduleAdhkarReminders();
+  }
 }
 
 
@@ -132,7 +136,13 @@ class PrayerNotificationManager {
   static Future<int> schedulePrayerReminders(double latitude, double longitude) async {
     if (!ready) await initialize();
     if (!ready) throw Exception('تعذر تهيئة خدمة التنبيهات أو المنطقة الزمنية.');
-    await _plugin.cancelAll();
+    // Replace only prayer and iqama alarms; do not cancel adhkar reminders.
+    for (var day = 0; day < 7; day++) {
+      for (var i = 0; i < 5; i++) {
+        await _plugin.cancel(41000 + day * 10 + i);
+        await _plugin.cancel(42000 + day * 10 + i);
+      }
+    }
     final coords = Coordinates(latitude, longitude);
     final params = CalculationMethod.muslim_world_league.getParameters()..madhab = Madhab.shafi;
     const prayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
@@ -190,6 +200,49 @@ class PrayerNotificationManager {
       }
     }
     return scheduled;
+  }
+
+  static Future<void> scheduleAdhkarReminders() async {
+    if (!ready) await initialize();
+    if (!ready) return;
+    // Recurring local reminders display the dhikr itself, not just a prompt to open the app.
+    final now = tz.TZDateTime.now(tz.local);
+    final reminders = <({int id, int hour, int minute, String title, String body})>[
+      (id: 43001, hour: 7, minute: 0, title: 'أذكار الصباح 🌅',
+        body: 'أصبحنا وأصبح الملك لله، والحمد لله. سبحان الله وبحمده، سبحان الله العظيم.'),
+      (id: 43002, hour: 9, minute: 0, title: 'ذِكر الصباح',
+        body: 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.'),
+      (id: 43003, hour: 17, minute: 0, title: 'أذكار المساء 🌙',
+        body: 'أمسينا وأمسى الملك لله، والحمد لله. أستغفر الله العظيم وأتوب إليه.'),
+      (id: 43004, hour: 19, minute: 0, title: 'ذِكر المساء',
+        body: 'سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر. اللهم صل وسلم على نبينا محمد.'),
+    ];
+    for (final reminder in reminders) {
+      var first = tz.TZDateTime(tz.local, now.year, now.month, now.day,
+          reminder.hour, reminder.minute);
+      if (!first.isAfter(now)) {
+        first = first.add(const Duration(days: 1));
+      }
+      await _plugin.zonedSchedule(
+        reminder.id,
+        reminder.title,
+        reminder.body,
+        first,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'adhkar_reminders_v1',
+            'تنبيهات الأذكار',
+            channelDescription: 'أذكار الصباح والمساء تظهر في الإشعارات تلقائياً',
+            importance: Importance.high,
+            priority: Priority.high,
+            playSound: true,
+            styleInformation: BigTextStyleInformation(reminder.body),
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    }
   }
 
   static Future<void> previewSelectedAdhan() async {
