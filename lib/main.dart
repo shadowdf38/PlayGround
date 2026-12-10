@@ -1084,7 +1084,7 @@ class ClockCard extends StatelessWidget {
           style:TextStyle(color:neon?const Color(0xFF93C5FD):fg,fontSize:large?43:(neon?39:35),fontWeight:FontWeight.w900,letterSpacing:large?2:1,
             shadows:neon?[const Shadow(color:Color(0xFF60A5FA),blurRadius:16)]:null)),
         const SizedBox(height:5),
-        Text('\${now.year}/\${now.month.toString().padLeft(2,'0')}/\${now.day.toString().padLeft(2,'0')}',style:TextStyle(color:fg.withValues(alpha:.65),fontSize:12)),
+        Text('${now.year}/${now.month.toString().padLeft(2,'0')}/${now.day.toString().padLeft(2,'0')}',style:TextStyle(color:fg.withValues(alpha:.65),fontSize:12)),
       ]));
   }
 }
