@@ -808,7 +808,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final AudioPlayer _iqamaPlayer = AudioPlayer();
   StreamSubscription<PlayerState>? _iqamaStateSubscription;
   bool _iqamaPlaying = false;
-  String _iqamaStatus = 'الإقامة التلقائية مضبوطة لكل صلاة.';
+  String _iqamaStatus = 'صوت الإقامة المحسّن جاهز، والإقامة التلقائية مضبوطة لكل صلاة.';
   bool overlayEnabled = false;
   bool checking = false;
   String overlayMessage = 'يمكن عرض ذكر صغير فوق التطبيقات بعد منح الإذن يدوياً.';
