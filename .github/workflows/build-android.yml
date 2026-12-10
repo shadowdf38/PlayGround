@@ -51,7 +51,6 @@ jobs:
           rm /tmp/alsalawat_build/android/app/src/main/res/raw/makkah_source.webm
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_makkah.ogg
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_madinah.ogg
-          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg
           mkdir -p /tmp/alsalawat_build/assets/audio
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Iqamah.ogg' -o /tmp/alsalawat_build/assets/audio/iqama.ogg
           test -s /tmp/alsalawat_build/assets/audio/iqama.ogg
