@@ -16,6 +16,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 final ValueNotifier<String> clockStyle = ValueNotifier<String>('digital');
+final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier<ThemeMode>(ThemeMode.light);
 String selectedAdhanSound = 'adhan_beautiful';
 const Map<String, String> adhanSoundLabels = {
   'adhan_beautiful': 'أذان هادئ',
@@ -26,6 +27,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   clockStyle.value = prefs.getString('clock_style') ?? 'digital';
+  appThemeMode.value = (prefs.getBool('dark_mode') ?? false) ? ThemeMode.dark : ThemeMode.light;
   selectedAdhanSound = prefs.getString('adhan_sound') ?? 'adhan_beautiful';
   await _refreshAdhkarHomeWidget();
   await PrayerNotificationManager.initialize();
@@ -190,10 +192,18 @@ const green = Color(0xFF075B4B), dark = Color(0xFF063F35), gold = Color(0xFFD8B6
 class AlsalawatApp extends StatelessWidget {
   const AlsalawatApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'الصلوات', debugShowCheckedModeBanner: false,
-    theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: cream, colorScheme: ColorScheme.fromSeed(seedColor: green)),
-    home: const MainScreen());
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+    valueListenable: appThemeMode,
+    builder: (context, mode, _) => MaterialApp(
+      title: 'الصلوات', debugShowCheckedModeBanner: false,
+      themeMode: mode,
+      theme: ThemeData(useMaterial3: true, brightness: Brightness.light,
+        scaffoldBackgroundColor: cream, colorScheme: ColorScheme.fromSeed(seedColor: green)),
+      darkTheme: ThemeData(useMaterial3: true, brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF101B19),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF48B89A), brightness: Brightness.dark),
+        cardColor: const Color(0xFF1B2925), dividerColor: const Color(0xFF34443E)),
+      home: const MainScreen()));
 }
 
 class MainScreen extends StatefulWidget {
@@ -740,6 +750,12 @@ class SettingsPage extends StatefulWidget {
   @override State<SettingsPage> createState() => _SettingsPageState();
 }
 class _SettingsPageState extends State<SettingsPage> {
+  Future<void> _toggleDarkMode(bool enabled) async {
+    appThemeMode.value = enabled ? ThemeMode.dark : ThemeMode.light;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('dark_mode', enabled);
+    if (mounted) setState(() {});
+  }
   final AudioPlayer _iqamaPlayer = AudioPlayer();
   StreamSubscription<PlayerState>? _iqamaStateSubscription;
   bool _iqamaPlaying = false;
@@ -863,6 +879,20 @@ class _SettingsPageState extends State<SettingsPage> {
         ]),
       ),
       const SizedBox(height: 18),
+      _panel(icon: Icons.dark_mode_rounded, title: 'الوضع الليلي',
+        subtitle: 'مظهر مريح للعين في الليل',
+        child: ValueListenableBuilder<ThemeMode>(
+          valueListenable: appThemeMode,
+          builder: (context, mode, _) => SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            value: mode == ThemeMode.dark,
+            activeColor: gold,
+            title: const Text('تفعيل الوضع الليلي'),
+            subtitle: Text(mode == ThemeMode.dark ? 'الوضع الليلي مفعّل' : 'الوضع النهاري مفعّل'),
+            secondary: Icon(mode == ThemeMode.dark ? Icons.nightlight_round : Icons.wb_sunny_rounded,
+              color: mode == ThemeMode.dark ? gold : green),
+            onChanged: _toggleDarkMode,
+          )),
       _panel(icon: Icons.my_location_rounded, title: 'الموقع والخصوصية',
         subtitle: 'تحديث المواقيت حسب مكانك الحالي',
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
