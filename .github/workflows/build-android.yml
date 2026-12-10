@@ -59,6 +59,7 @@ jobs:
           ffmpeg -hide_banner -loglevel error -i /tmp/alsalawat_build/assets/audio/iqama.ogg -af 'loudnorm=I=-16:TP=-1.5:LRA=11,highpass=f=90' -ac 1 -ar 44100 -c:a libvorbis -q:a 6 /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg
           test "$(stat -c%s /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg)" -gt 100000
+          cp /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg /tmp/alsalawat_build/assets/audio/iqama.ogg
           cat > /tmp/alsalawat_build/android/app/src/main/res/raw/keep.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources xmlns:tools="http://schemas.android.com/tools"
