@@ -51,14 +51,18 @@ jobs:
           rm /tmp/alsalawat_build/android/app/src/main/res/raw/makkah_source.webm
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_makkah.ogg
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_madinah.ogg
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg
           mkdir -p /tmp/alsalawat_build/assets/audio
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Iqamah.ogg' -o /tmp/alsalawat_build/assets/audio/iqama.ogg
           test -s /tmp/alsalawat_build/assets/audio/iqama.ogg
           test "$(stat -c%s /tmp/alsalawat_build/assets/audio/iqama.ogg)" -gt 100000
+          ffmpeg -hide_banner -loglevel error -i /tmp/alsalawat_build/assets/audio/iqama.ogg -af 'loudnorm=I=-16:TP=-1.5:LRA=11,highpass=f=90' -ac 1 -ar 44100 -c:a libvorbis -q:a 6 /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg
+          test "$(stat -c%s /tmp/alsalawat_build/android/app/src/main/res/raw/iqama.ogg)" -gt 100000
           cat > /tmp/alsalawat_build/android/app/src/main/res/raw/keep.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources xmlns:tools="http://schemas.android.com/tools"
-              tools:keep="@raw/adhan_beautiful,@raw/adhan_classic,@raw/adhan_makkah,@raw/adhan_madinah" />
+              tools:keep="@raw/adhan_beautiful,@raw/adhan_classic,@raw/adhan_makkah,@raw/adhan_madinah,@raw/iqama" />
           EOF
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_beautiful.ogg
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_classic.ogg
@@ -375,6 +379,7 @@ jobs:
           grep -q 'adhan_classic' /tmp/alsalawat_resources.txt
           grep -q 'adhan_makkah' /tmp/alsalawat_resources.txt
           grep -q 'adhan_madinah' /tmp/alsalawat_resources.txt
+          grep -q 'iqama' /tmp/alsalawat_resources.txt
           echo "Verified all four adhan resources are compiled into the APK."
       - uses: actions/upload-artifact@v4
         with:
