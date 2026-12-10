@@ -892,7 +892,7 @@ class _SettingsPageState extends State<SettingsPage> {
             secondary: Icon(mode == ThemeMode.dark ? Icons.nightlight_round : Icons.wb_sunny_rounded,
               color: mode == ThemeMode.dark ? gold : green),
             onChanged: _toggleDarkMode,
-          )),
+          ))),
       _panel(icon: Icons.my_location_rounded, title: 'الموقع والخصوصية',
         subtitle: 'تحديث المواقيت حسب مكانك الحالي',
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
