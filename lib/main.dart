@@ -12,6 +12,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 final ValueNotifier<String> clockStyle = ValueNotifier<String>('digital');
 final ValueNotifier<int> hijriOffset = ValueNotifier<int>(0);
@@ -454,6 +455,8 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
           builder: (context, style, _) => ClockCard(style: style, now: now)),
         const SizedBox(height: 15),
         const HijriCalendarCard(),
+        const SizedBox(height: 18),
+        const ThreeDShowcase(),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(18),
@@ -931,6 +934,136 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
+
+class ThreeDShowcase extends StatelessWidget {
+  const ThreeDShowcase({super.key});
+
+  static const _items = <(IconData, String, Color, Color)>[
+    (Icons.mosque_rounded, 'روحانية', Color(0xFFFFE8A8), Color(0xFFB98232)),
+    (Icons.nightlight_round, 'هلال ذهبي', Color(0xFFFFF0C2), Color(0xFFD6A84E)),
+    (Icons.circle_rounded, 'تسبيح', Color(0xFFBDE8D6), Color(0xFF27866B)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('لمسات ثلاثية الأبعاد',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: dark)),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 148,
+          child: Row(
+            children: [
+              for (var i = 0; i < _items.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: _ThreeDReliefTile(
+                    icon: _items[i].$1,
+                    label: _items[i].$2,
+                    light: _items[i].$3,
+                    deep: _items[i].$4,
+                    tilt: (i - 1) * 0.075,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ThreeDReliefTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color light;
+  final Color deep;
+  final double tilt;
+
+  const _ThreeDReliefTile({
+    required this.icon,
+    required this.label,
+    required this.light,
+    required this.deep,
+    required this.tilt,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.identity()
+        ..setEntry(3, 2, 0.0018)
+        ..rotateX(-0.10)
+        ..rotateY(tilt),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [light, deep, dark],
+            stops: const [0, .42, 1],
+          ),
+          borderRadius: BorderRadius.circular(23),
+          border: Border.all(color: const Color(0xFFFFE9B0), width: 1.3),
+          boxShadow: [
+            BoxShadow(color: dark.withValues(alpha: .24), blurRadius: 17, offset: const Offset(0, 10)),
+            BoxShadow(color: light.withValues(alpha: .38), blurRadius: 7, offset: const Offset(-2, -3)),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              top: -20,
+              right: -16,
+              child: Container(
+                width: 82,
+                height: 82,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: .22), width: 7),
+                ),
+              ),
+            ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 67,
+                  height: 67,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      center: const Alignment(-.35, -.45),
+                      colors: [Colors.white, light, deep],
+                    ),
+                    border: Border.all(color: Colors.white.withValues(alpha: .85), width: 2),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 12, offset: const Offset(0, 7)),
+                      BoxShadow(color: light.withValues(alpha: .55), blurRadius: 10, spreadRadius: 1),
+                    ],
+                  ),
+                  child: Icon(icon, size: 35, color: dark,
+                      shadows: const [Shadow(color: Colors.white70, blurRadius: 5, offset: Offset(-1, -2))]),
+                ),
+                const SizedBox(height: 9),
+                Text(label, maxLines: 1, style: const TextStyle(
+                  color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900,
+                  shadows: [Shadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 2))],
+                )),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class ClockCard extends StatelessWidget {
   final String style; final DateTime now;
