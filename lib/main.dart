@@ -21,6 +21,8 @@ String selectedAdhanSound = 'adhan_beautiful';
 const Map<String, String> adhanSoundLabels = {
   'adhan_beautiful': 'أذان هادئ',
   'adhan_classic': 'أذان تقليدي',
+  'adhan_makkah': 'أذان مكة المكرمة',
+  'adhan_madinah': 'أذان المدينة المنورة',
 };
 
 Future<void> main() async {
@@ -296,7 +298,26 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     setState(() { busy = true; message = 'نفحص إعدادات الموقع...'; });
     try {
       final enabled = await Geolocator.isLocationServiceEnabled().timeout(const Duration(seconds: 4));
-      if (!enabled) throw Exception('خدمة الموقع مطفأة. فعّل GPS ثم اضغط تحديث الموقع.');
+      if (!enabled) {
+        if (mounted) setState(() => message = 'خدمة الموقع مطفأة');
+        final enable = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('تفعيل GPS'),
+            content: const Text('الموقع مطفأ. افتح إعدادات الموقع لتفعيله، وسيحدّث التطبيق المواقيت تلقائياً عند الرجوع.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('ليس الآن')),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                icon: const Icon(Icons.location_on_rounded),
+                label: const Text('فتح إعدادات الموقع'),
+              ),
+            ],
+          ),
+        );
+        if (enable == true) await Geolocator.openLocationSettings();
+        return;
+      }
       var permission = await Geolocator.checkPermission().timeout(const Duration(seconds: 4));
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission().timeout(const Duration(seconds: 20));
@@ -954,6 +975,9 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: const Icon(Icons.play_circle_outline_rounded), label: const Text('تجربة صوت الأذان'),
             style: OutlinedButton.styleFrom(foregroundColor: green, side: const BorderSide(color: green),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), padding: const EdgeInsets.all(13)))),
+          const SizedBox(height: 8),
+          const Text('تسجيل مكة: Seyfula Islam (CC BY 3.0) • تسجيل المدينة: ejaz215 (CC BY 3.0). تم تحويل التسجيلين وضبطهما للتطبيق.',
+            style: TextStyle(fontSize: 10, height: 1.5, color: Colors.black54)),
         ])),
       _panel(icon: Icons.record_voice_over_rounded, title: 'صوت الإقامة',
         subtitle: 'شغّل الإقامة يدوياً عندما يستعد الإمام لإقامة الصلاة',
