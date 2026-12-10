@@ -41,6 +41,16 @@ jobs:
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/raw
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Beautiful_adhan.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_beautiful.ogg
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Muslim_calling_to_prayer.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_classic.ogg
+          curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm' -o /tmp/alsalawat_build/android/app/src/main/res/raw/makkah_source.webm
+          curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg' -o /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_madinah.ogg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -hide_banner -loglevel error -ss 8 -i /tmp/alsalawat_build/android/app/src/main/res/raw/makkah_source.webm -vn -ac 1 -ar 44100 -c:a libvorbis -q:a 4 /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_makkah.ogg
+          rm /tmp/alsalawat_build/android/app/src/main/res/raw/makkah_source.webm
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_makkah.ogg
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_madinah.ogg
           mkdir -p /tmp/alsalawat_build/assets/audio
           curl -fL --retry 4 --retry-delay 2 -A 'Alsalawat Android build' 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Iqamah.ogg' -o /tmp/alsalawat_build/assets/audio/iqama.ogg
           test -s /tmp/alsalawat_build/assets/audio/iqama.ogg
@@ -48,10 +58,12 @@ jobs:
           cat > /tmp/alsalawat_build/android/app/src/main/res/raw/keep.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources xmlns:tools="http://schemas.android.com/tools"
-              tools:keep="@raw/adhan_beautiful,@raw/adhan_classic" />
+              tools:keep="@raw/adhan_beautiful,@raw/adhan_classic,@raw/adhan_makkah,@raw/adhan_madinah" />
           EOF
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_beautiful.ogg
           test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_classic.ogg
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_makkah.ogg
+          test -s /tmp/alsalawat_build/android/app/src/main/res/raw/adhan_madinah.ogg
           cat > /tmp/alsalawat_build/android/app/src/main/res/values/launcher_colors.xml <<'EOF'
           <resources><color name="launcher_bg">#063F35</color></resources>
           EOF
@@ -175,6 +187,8 @@ jobs:
               fun ensureIncluded() {
                   check(R.raw.adhan_beautiful != 0)
                   check(R.raw.adhan_classic != 0)
+              check(R.raw.adhan_makkah != 0)
+              check(R.raw.adhan_madinah != 0)
               }
           }
           EOF
@@ -359,7 +373,9 @@ jobs:
           "$aapt_bin" dump resources "$APK" > /tmp/alsalawat_resources.txt
           grep -q 'adhan_beautiful' /tmp/alsalawat_resources.txt
           grep -q 'adhan_classic' /tmp/alsalawat_resources.txt
-          echo "Verified both adhan resources are compiled into the APK."
+          grep -q 'adhan_makkah' /tmp/alsalawat_resources.txt
+          grep -q 'adhan_madinah' /tmp/alsalawat_resources.txt
+          echo "Verified all four adhan resources are compiled into the APK."
       - uses: actions/upload-artifact@v4
         with:
           name: alsalawat-android-apk
