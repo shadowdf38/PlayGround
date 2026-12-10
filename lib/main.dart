@@ -644,95 +644,136 @@ class InfoPage extends StatefulWidget {
   @override State<InfoPage> createState() => _InfoPageState();
 }
 class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
-  double? bearing;
-  double? heading;
+  double? bearing, heading, latitude, longitude, accuracy;
   String status = 'جارٍ تحديد موقعك...';
+  bool locating = false;
   StreamSubscription<CompassEvent>? compassSub;
-  static const double kaabaLat = 21.4225;
-  static const double kaabaLon = 39.8262;
+  static const double kaabaLat = 21.4225, kaabaLon = 39.8262;
 
-  @override void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _startCompass();
-    _loadLocation();
-  }
-  @override void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    compassSub?.cancel();
-    super.dispose();
-  }
-  @override void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _loadLocation();
-  }
+  @override void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); _startCompass(); _loadLocation(); }
+  @override void dispose() { WidgetsBinding.instance.removeObserver(this); compassSub?.cancel(); super.dispose(); }
+  @override void didChangeAppLifecycleState(AppLifecycleState state) { if (state == AppLifecycleState.resumed) _startCompass(); }
   void _startCompass() {
     compassSub?.cancel();
-    compassSub = FlutterCompass.events?.listen((event) {
-      if (!mounted) return;
-      setState(() => heading = event.heading);
-    });
+    compassSub = FlutterCompass.events?.listen((event) { if (mounted) setState(() => heading = event.heading); });
   }
   Future<void> _loadLocation() async {
+    if (locating) return;
+    setState(() { locating = true; status = 'جارٍ تحديد الإحداثيات...'; });
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('فعّل GPS لمعرفة اتجاه القبلة.');
-      }
+      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('فعّل GPS لمعرفة اتجاه القبلة.');
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception('اسمح للتطبيق باستعمال الموقع.');
-      }
-      final p = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)),
-      );
-      final lat1 = p.latitude * math.pi / 180;
-      final lat2 = kaabaLat * math.pi / 180;
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('اسمح للتطبيق باستعمال الموقع.');
+      Position? p;
+      try { p = await Geolocator.getLastKnownPosition(); } catch (_) {}
+      p ??= await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)));
+      final lat1 = p.latitude * math.pi / 180, lat2 = kaabaLat * math.pi / 180;
       final dLon = (kaabaLon - p.longitude) * math.pi / 180;
-      final y = math.sin(dLon);
-      final x = math.cos(lat1) * math.tan(lat2) - math.sin(lat1) * math.cos(dLon);
-      final angle = (math.atan2(y, x) * 180 / math.pi + 360) % 360;
-      if (mounted) setState(() { bearing = angle; status = 'وجّه السهم نحو القبلة'; });
+      final angle = (math.atan2(math.sin(dLon), math.cos(lat1) * math.tan(lat2) - math.sin(lat1) * math.cos(dLon)) * 180 / math.pi + 360) % 360;
+      if (mounted) setState(() { latitude = p!.latitude; longitude = p.longitude; accuracy = p.accuracy; bearing = angle; status = 'تم تحديد موقعك — وجّه البوصلة نحو القبلة'; });
+      try {
+        final fresh = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 8)));
+        final la = fresh.latitude * math.pi / 180, dl = (kaabaLon - fresh.longitude) * math.pi / 180;
+        final a = (math.atan2(math.sin(dl), math.cos(la) * math.tan(lat2) - math.sin(la) * math.cos(dl)) * 180 / math.pi + 360) % 360;
+        if (mounted) setState(() { latitude = fresh.latitude; longitude = fresh.longitude; accuracy = fresh.accuracy; bearing = a; });
+      } catch (_) {}
     } catch (e) {
       if (mounted) setState(() => status = e.toString().replaceFirst('Exception: ', ''));
-    }
+    } finally { if (mounted) setState(() => locating = false); }
   }
+  String _direction(double? d) {
+    if (d == null) return '--';
+    const names = ['شمال','شمال شرقي','شرق','جنوب شرقي','جنوب','جنوب غربي','غرب','شمال غربي'];
+    return names[((d + 22.5) ~/ 45) % 8];
+  }
+  String _coord(double? v) => v == null ? '--' : v.toStringAsFixed(6);
+
   @override Widget build(BuildContext context) {
     final ready = bearing != null && heading != null;
     final rotation = ready ? (bearing! - heading!) * math.pi / 180 : 0.0;
-    return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
-      mainAxisSize: MainAxisSize.min, children: [
-        const Text('اتجاه القبلة', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: dark)),
-        const SizedBox(height: 14),
-        Text(status, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
-        const SizedBox(height: 28),
-        Container(width: 300, padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF063F35), Color(0xFF08745D)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(30), border: Border.all(color: gold, width: 1.5), boxShadow: [BoxShadow(color: dark.withValues(alpha: .18), blurRadius: 20, offset: const Offset(0, 8))]),
-          child: Column(children: [
-            const Text('بوصلة القبلة', style: TextStyle(color: Color(0xFFE8CB83), fontWeight: FontWeight.bold, fontSize: 17)),
-            const SizedBox(height: 12),
-            Container(width: 250, height: 250, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .08), border: Border.all(color: gold, width: 3), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 14)]),
-              child: Stack(alignment: Alignment.center, children: [
-                const Positioned(top: 16, child: Text('شمال', style: TextStyle(color: Color(0xFFE8CB83), fontWeight: FontWeight.bold))),
-                const Positioned(bottom: 16, child: Text('جنوب', style: TextStyle(color: Color(0xFFE8CB83)))),
-                const Positioned(left: 18, child: Text('غرب', style: TextStyle(color: Color(0xFFE8CB83)))),
-                const Positioned(right: 18, child: Text('شرق', style: TextStyle(color: Color(0xFFE8CB83)))),
-                if (ready) Transform.rotate(angle: rotation, child: const Icon(Icons.navigation_rounded, size: 126, color: Color(0xFFE8CB83))) else const Icon(Icons.explore_rounded, size: 105, color: Color(0xFFE8CB83)),
-                Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, color: dark, border: Border.all(color: gold, width: 2)), child: const Icon(Icons.mosque_rounded, color: gold, size: 27)),
-              ])),
-            const SizedBox(height: 12),
-            Text(ready ? 'اتجاه القبلة ' + bearing!.round().toString() + '°' : 'ننتظر إشارة البوصلة...', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-          ])),
-        const SizedBox(height: 18),
-        if (bearing != null) Text('زاوية القبلة: ${bearing!.round()}°', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        if (heading == null) const Text('حرّك الهاتف بشكل رقم 8 لمعايرة البوصلة.', textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(onPressed: _loadLocation, icon: const Icon(Icons.my_location), label: const Text('تحديث الموقع')),
-        const Text('أبعد الهاتف عن المغناطيس والأجهزة المعدنية للحصول على قراءة أدق.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
-      ],
-    )));
+    final dialSize = math.min(MediaQuery.sizeOf(context).width - 76, 310.0);
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 24, 18, 30), children: [
+      const Text('بوصلة القبلة', textAlign: TextAlign.center, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: dark)),
+      const SizedBox(height: 7),
+      Text(status, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Colors.black54, height: 1.5)),
+      const SizedBox(height: 20),
+      Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0A705A), Color(0xFF063F35), Color(0xFF032D27)]),
+        borderRadius: BorderRadius.circular(30), border: Border.all(color: gold, width: 1.5),
+        boxShadow: [BoxShadow(color: dark.withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 10))]),
+        child: Column(children: [
+          const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.explore_rounded, color: gold, size: 20), SizedBox(width: 8),
+            Text('اتجاه مكة المكرمة', style: TextStyle(color: Color(0xFFFFE8AD), fontSize: 17, fontWeight: FontWeight.w900))]),
+          const SizedBox(height: 18),
+          Center(child: SizedBox(width: dialSize, height: dialSize, child: Stack(alignment: Alignment.center, children: [
+            Container(decoration: BoxDecoration(shape: BoxShape.circle,
+              gradient: const RadialGradient(colors: [Color(0xFF287D69), Color(0xFF064638), Color(0xFF022D26)]),
+              border: Border.all(color: const Color(0xFFFFE6A0), width: 5),
+              boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 18, offset: Offset(0, 8)), BoxShadow(color: Color(0x66FFFFFF), blurRadius: 4, offset: Offset(0, -3))])),
+            Container(margin: const EdgeInsets.all(13), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: gold.withValues(alpha: .65), width: 1.2))),
+            for (var i = 0; i < 36; i++) Transform.rotate(angle: i * math.pi / 18,
+              child: Align(alignment: Alignment.topCenter, child: Container(margin: const EdgeInsets.only(top: 19),
+                width: i % 3 == 0 ? 3 : 1.4, height: i % 3 == 0 ? 13 : 7,
+                decoration: BoxDecoration(color: i % 3 == 0 ? gold : Colors.white70, borderRadius: BorderRadius.circular(3))))),
+            const Positioned(top: 28, child: Text('N', style: TextStyle(color: Color(0xFFFFE8AD), fontSize: 19, fontWeight: FontWeight.w900))),
+            const Positioned(right: 29, child: Text('E', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+            const Positioned(bottom: 28, child: Text('S', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+            const Positioned(left: 29, child: Text('W', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+            const Positioned(top: 58, child: Text('0°', style: TextStyle(color: Color(0xFFE8D6A6), fontSize: 10))),
+            const Positioned(right: 57, child: Text('90°', style: TextStyle(color: Color(0xFFE8D6A6), fontSize: 10))),
+            const Positioned(bottom: 58, child: Text('180°', style: TextStyle(color: Color(0xFFE8D6A6), fontSize: 10))),
+            const Positioned(left: 53, child: Text('270°', style: TextStyle(color: Color(0xFFE8D6A6), fontSize: 10))),
+            if (ready) Transform.rotate(angle: rotation, child: const Icon(Icons.navigation_rounded, size: 112, color: Color(0xFFFFD36E),
+              shadows: [Shadow(color: Colors.black54, blurRadius: 9, offset: Offset(0, 4))]))
+            else const Icon(Icons.explore_outlined, size: 94, color: Color(0xFFFFE8AD)),
+            Container(width: 42, height: 42, decoration: BoxDecoration(shape: BoxShape.circle,
+              gradient: const LinearGradient(colors: [Color(0xFFFFE9AE), Color(0xFFD2A94F)]), border: Border.all(color: Colors.white, width: 2),
+              boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 8)]), child: const Icon(Icons.mosque_rounded, color: dark, size: 23)),
+          ]))),
+          const SizedBox(height: 17),
+          Text(ready ? 'اتجاه القبلة ' + bearing!.round().toString() + '° — ' + _direction(bearing) : 'ننتظر قراءة البوصلة...',
+            textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFE8AD), fontWeight: FontWeight.w900, fontSize: 16)),
+          const SizedBox(height: 7),
+          Text(heading == null ? 'حرّك الهاتف بشكل رقم 8 لمعايرة الحساس' : 'اتجاه الهاتف: ' + heading!.round().toString() + '° — ' + _direction(heading),
+            textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        ])),
+      const SizedBox(height: 16),
+      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE8E1D1)), boxShadow: [BoxShadow(color: dark.withValues(alpha: .07), blurRadius: 14, offset: const Offset(0, 5))]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [Icon(Icons.my_location_rounded, color: green), SizedBox(width: 8),
+            Text('موقعي وإحداثياتي', style: TextStyle(color: dark, fontSize: 17, fontWeight: FontWeight.w900))]),
+          const SizedBox(height: 13),
+          Row(children: [
+            Expanded(child: _coordinateTile('خط العرض Latitude', _coord(latitude), Icons.north_rounded)),
+            const SizedBox(width: 9),
+            Expanded(child: _coordinateTile('خط الطول Longitude', _coord(longitude), Icons.east_rounded)),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Icon(Icons.gps_fixed_rounded, size: 17, color: green), const SizedBox(width: 6),
+            Expanded(child: Text(accuracy == null ? 'دقة GPS: غير متاحة' : 'دقة GPS التقريبية: ±' + accuracy!.round().toString() + ' متر',
+              style: const TextStyle(fontSize: 12, color: Colors.black54))),
+            TextButton.icon(onPressed: locating ? null : _loadLocation,
+              icon: locating ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('تحديث')),
+          ]),
+        ])),
+      const SizedBox(height: 12),
+      const Text('أبعد الهاتف عن المغناطيس والغطاء المغناطيسي. دقة الاتجاه تعتمد على معايرة حساس البوصلة.',
+        textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.5)),
+    ]);
   }
+  Widget _coordinateTile(String label, String value, IconData icon) => Container(padding: const EdgeInsets.all(11),
+    decoration: BoxDecoration(color: const Color(0xFFF2F5F0), borderRadius: BorderRadius.circular(14)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Icon(icon, size: 15, color: green), const SizedBox(width: 5), Expanded(child: Text(label, maxLines: 1,
+        overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.black54)))]),
+      const SizedBox(height: 5),
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+        child: Text(value, style: const TextStyle(fontSize: 16, color: dark, fontWeight: FontWeight.w900))),
+    ]));
 }
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
