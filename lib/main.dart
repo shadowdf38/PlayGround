@@ -686,17 +686,26 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         GridView.count(crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.05,
           children: [
-            tile(Icons.notifications_active_rounded, 'التنبيهات', () => showDialog<void>(
-              context: context, builder: (ctx) => AlertDialog(
-                title: const Text('تنبيهات الصلاة'), content: Text(reminderMessage),
-                actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
-                  FilledButton(onPressed: () { Navigator.pop(ctx); _togglePrayerReminders(); },
-                    child: Text(remindersEnabled ? 'إيقاف' : 'تفعيل'))],
-              ))),
-            tile(Icons.auto_awesome_rounded, 'الأذكار', () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AdhkarPage()))),
+            tile(Icons.access_time_filled_rounded, 'مواقيت الصلاة', () => showModalBottomSheet<void>(
+              context: context, backgroundColor: navy, isScrollControlled: true,
+              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+              builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.all(20),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('مواقيت الصلاة', style: TextStyle(color: goldLight, fontSize: 21, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  ...times.map((t) => ListTile(
+                    leading: const Icon(Icons.access_time_rounded, color: goldLight),
+                    title: Text(t.key, style: const TextStyle(color: Colors.white)),
+                    trailing: Text(fmt(t.value), style: const TextStyle(color: goldLight, fontWeight: FontWeight.bold)),
+                  )),
+                ]))),
+            )),
+            tile(Icons.volume_up_rounded, 'الأذان والإقامة', () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsPage()))),
             tile(Icons.explore_rounded, 'القبلة', () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const InfoPage()))),
+            tile(Icons.auto_awesome_rounded, 'الأذكار', () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AdhkarPage()))),
             tile(Icons.calendar_month_rounded, 'التقويم الهجري', () => showDialog<void>(
               context: context, builder: (ctx) => AlertDialog(
                 title: const Text('التاريخ الهجري'), content: Text(hijriDate),
@@ -704,16 +713,6 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
               ))),
             tile(Icons.settings_rounded, 'الإعدادات', () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SettingsPage()))),
-            tile(Icons.widgets_rounded, 'المزيد', () => showModalBottomSheet<void>(
-              context: context, backgroundColor: navy,
-              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-              builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.all(20),
-                child: Column(mainAxisSize: MainAxisSize.min, children: const [
-                  Text('المزيد من صلاتي', style: TextStyle(color: goldLight, fontSize: 20, fontWeight: FontWeight.bold)),
-                  ListTile(leading: Icon(Icons.access_time, color: goldLight), title: Text('ساعة قابلة للتخصيص', style: TextStyle(color: Colors.white))),
-                  ListTile(leading: Icon(Icons.volume_up, color: goldLight), title: Text('أصوات الأذان والإقامة', style: TextStyle(color: Colors.white))),
-                  ListTile(leading: Icon(Icons.dark_mode, color: goldLight), title: Text('الوضع الليلي', style: TextStyle(color: Colors.white))),
-                ]))))),
           ]),
         const SizedBox(height: 17),
         Container(padding: const EdgeInsets.all(14),
