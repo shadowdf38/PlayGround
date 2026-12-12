@@ -1,4 +1,5 @@
 name: Build Android APK
+# Rebuild after fixing Dart syntax in the app UI
 on:
   workflow_dispatch:
   push:
