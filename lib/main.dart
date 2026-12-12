@@ -553,152 +553,177 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     final now = DateTime.now();
     final next = times.where((x) => x.key != 'الشروق' && x.value.isAfter(now)).firstOrNull;
     final countdown = next == null ? 'غداً بإذن الله' : _duration(next.value.difference(now));
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
-      children: [
-        Row(children: [
-          Container(width: 46, height: 46, decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF174A91), dark]),
-            borderRadius: BorderRadius.circular(15),
-            boxShadow: [BoxShadow(color: dark.withValues(alpha: .22), blurRadius: 12, offset: const Offset(0, 5))],
-            border: Border.all(color: gold.withValues(alpha: .8))),
-            child: const Icon(Icons.mosque_rounded, color: gold, size: 27)),
-          const SizedBox(width: 12),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('صَلَاتِي', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: dark, letterSpacing: .4)),
-            Text('رفيقك في كل صلاة', style: TextStyle(fontSize: 12, color: Colors.black54)),
-          ])),
-          IconButton(onPressed: busy ? null : _locate, tooltip: 'تحديث الموقع',
-            icon: Icon(Icons.my_location_rounded, color: busy ? Colors.grey : green)),
+    final h = _Hijri.from(now);
+    final hijriDate = h.day.toString() + ' ' + _hijriMonths[h.month - 1] + ' ' + h.year.toString() + ' هـ';
+    final gregorianDate = now.day.toString() + '/' + now.month.toString() + '/' + now.year.toString();
+    const navy = Color(0xFF061A3B);
+    const goldLight = Color(0xFFFFD778);
+
+    Widget tile(IconData icon, String label, VoidCallback action) => InkWell(
+      onTap: action, borderRadius: BorderRadius.circular(19),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 5),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF123B72), Color(0xFF061A39)],
+            begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: gold.withValues(alpha: .55)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .2), blurRadius: 10, offset: const Offset(0, 4))],
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, color: goldLight, size: 29), const SizedBox(height: 8),
+          Text(label, textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
-        const SizedBox(height: 18),
-        ValueListenableBuilder<String>(valueListenable: clockStyle,
-          builder: (context, style, _) => ClockCard(style: style, now: now)),
+      ),
+    );
+
+    return Container(
+      decoration: const BoxDecoration(gradient: LinearGradient(
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0xFF071B3B), Color(0xFF092B5A), Color(0xFF031329)])),
+      child: ListView(padding: const EdgeInsets.fromLTRB(17, 12, 17, 28), children: [
+        Row(children: [
+          Container(width: 46, height: 46,
+            decoration: BoxDecoration(shape: BoxShape.circle,
+              gradient: const LinearGradient(colors: [Color(0xFFFFE8A5), Color(0xFFD49B35)]),
+              boxShadow: [BoxShadow(color: gold.withValues(alpha: .3), blurRadius: 13)]),
+            child: const Icon(Icons.nightlight_round, color: navy, size: 28)),
+          const SizedBox(width: 11),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('صلاتي', style: TextStyle(color: goldLight, fontSize: 29, fontWeight: FontWeight.w900)),
+            Text('رفيقك في كل صلاة', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          ])),
+          IconButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage())),
+            icon: const Icon(Icons.settings_rounded, color: Colors.white, size: 27)),
+          IconButton(onPressed: busy ? null : _locate,
+            icon: Icon(Icons.my_location_rounded, color: busy ? Colors.white38 : goldLight)),
+        ]),
         const SizedBox(height: 15),
-        const HijriCalendarCard(),
-        const SizedBox(height: 18),
-        const ThreeDShowcase(),
-        const SizedBox(height: 18),
         Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: BoxDecoration(color: const Color(0xCC0B2A59),
+            borderRadius: BorderRadius.circular(19), border: Border.all(color: gold.withValues(alpha: .55))),
+          child: Row(children: [
+            const Icon(Icons.calendar_month_rounded, color: goldLight, size: 27),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(hijriDate, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+              const SizedBox(height: 3),
+              Text(gregorianDate, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            ])),
+            const Icon(Icons.auto_awesome, color: goldLight, size: 20),
+          ]),
+        ),
+        const SizedBox(height: 17),
+        Container(
+          padding: const EdgeInsets.all(19),
           decoration: BoxDecoration(
             gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-              colors: [Color(0xFF123F83), Color(0xFF061B46), Color(0xFF03112F)]),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: gold.withValues(alpha: .75), width: 1.2),
-            boxShadow: [BoxShadow(color: dark.withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 10)),
-              const BoxShadow(color: Color(0x33FFFFFF), blurRadius: 1, offset: Offset(0, -2))],
-          ),
-          child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('موقعك الحالي', style: TextStyle(color: Color(0xFFD9E8E2), fontSize: 13)),
-              const SizedBox(height: 5),
-              Text(city, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(message, style: const TextStyle(color: Color(0xFFD2E1DC), fontSize: 12, height: 1.5)),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: busy ? null : _locate,
-                style: OutlinedButton.styleFrom(foregroundColor: gold, side: const BorderSide(color: gold)),
-                icon: busy ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: gold))
-                  : const Icon(Icons.gps_fixed_rounded, size: 17),
-                label: Text(busy ? 'جارٍ التحديد...' : 'تحديث الموقع'),
-              ),
-            ])),
-            const SizedBox(width: 8),
-            Container(width: 86, height: 86,
-              decoration: BoxDecoration(shape: BoxShape.circle,
-                gradient: const RadialGradient(colors: [Color(0xFFFFE9AD), Color(0xFFD3A94F), Color(0xFF8C682B)]),
-                border: Border.all(color: const Color(0xFFFFF0C8), width: 2),
-                boxShadow: [BoxShadow(color: gold.withValues(alpha: .38), blurRadius: 20, spreadRadius: 2, offset: const Offset(0, 7)),
-                  const BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 5))]),
-              child: const Icon(Icons.location_on_rounded, color: dark, size: 45)),
-          ]),
-        ),
-        const SizedBox(height: 18),
-        if (next != null) Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFFFAE9BC), Color(0xFFE4C77D)],
-              begin: Alignment.topLeft, end: Alignment.bottomRight),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white, width: 1.5),
-            boxShadow: [BoxShadow(color: gold.withValues(alpha: .25), blurRadius: 18, offset: const Offset(0, 8))],
-          ),
-          child: Row(children: [
-            const Icon(Icons.auto_awesome_rounded, color: dark, size: 32),
-            const SizedBox(width: 14),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('الصلاة القادمة', style: TextStyle(color: dark, fontSize: 13)),
-              Text(next.key, style: const TextStyle(color: dark, fontSize: 23, fontWeight: FontWeight.w900)),
-              Text(fmt(next.value), style: const TextStyle(color: dark, fontSize: 17, fontWeight: FontWeight.bold)),
-            ])),
-            Column(children: [
-              const Text('المتبقي', style: TextStyle(color: dark, fontSize: 11)),
-              Text(countdown, style: const TextStyle(color: dark, fontSize: 15, fontWeight: FontWeight.w900)),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 22),
-        const Text('مواقيت الصلاة', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: dark)),
-        const SizedBox(height: 10),
-        if (times.isEmpty) Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: const Color(0xFFEAF1EC), borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: green.withValues(alpha: .12))),
-          child: const Text('فعّل GPS واسمح بالوصول للموقع لعرض المواقيت الصحيحة.', textAlign: TextAlign.center,
-            style: TextStyle(color: dark, height: 1.6)),
-        ) else GridView.builder(
-          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-          itemCount: times.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.35),
-          itemBuilder: (context, i) {
-            final t = times[i];
-            final active = next?.key == t.key;
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: active ? dark : Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: active ? gold : const Color(0xFFE7E5DD), width: active ? 1.4 : 1),
-                boxShadow: [BoxShadow(color: dark.withValues(alpha: .07), blurRadius: 10, offset: const Offset(0, 4))],
-              ),
-              child: Row(children: [
-                Icon(Icons.access_time_filled_rounded, size: 19, color: active ? gold : green),
-                const SizedBox(width: 8),
-                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t.key, style: TextStyle(color: active ? Colors.white70 : Colors.black54, fontSize: 12)),
-                    Text(fmt(t.value), style: TextStyle(color: active ? gold : dark, fontSize: 17, fontWeight: FontWeight.w900)),
-                  ])),
-              ]),
-            );
-          },
-        ),
-        const SizedBox(height: 18),
-        Container(padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20),
-            boxShadow: [BoxShadow(color: dark.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, 4))]),
+              colors: [Color(0xFF173F78), Color(0xFF071A3A), Color(0xFF041329)]),
+            borderRadius: BorderRadius.circular(25), border: Border.all(color: gold.withValues(alpha: .8), width: 1.2),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 20, offset: const Offset(0, 8))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('تنبيهات الصلاة', style: TextStyle(fontWeight: FontWeight.bold, color: dark, fontSize: 17)),
-            const SizedBox(height: 6),
-            Text(reminderMessage, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-            const SizedBox(height: 10),
+            const Text('مواقيت الصلاة القادمة', style: TextStyle(color: Colors.white70, fontSize: 14)),
+            const SizedBox(height: 9),
+            if (next != null) Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(next.key, style: const TextStyle(color: goldLight, fontSize: 24, fontWeight: FontWeight.w900)),
+                Text(fmt(next.value), style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w900)),
+              ])),
+              Column(children: [
+                const Icon(Icons.nightlight_round, color: goldLight, size: 34),
+                const Text('المتبقي', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                Text(countdown, style: const TextStyle(color: goldLight, fontSize: 17, fontWeight: FontWeight.w900)),
+              ]),
+            ]) else const Text('حدّد موقعك لعرض الصلاة القادمة', style: TextStyle(color: Colors.white)),
+            const SizedBox(height: 12),
+            Row(children: [
+              const Icon(Icons.location_on_rounded, color: goldLight, size: 16), const SizedBox(width: 5),
+              Expanded(child: Text(city, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70, fontSize: 12))),
+              if (busy) const SizedBox(width: 14, height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2, color: goldLight)),
+            ]),
+            const SizedBox(height: 14),
             SizedBox(width: double.infinity, child: FilledButton.icon(
-              onPressed: schedulingReminders ? null : _togglePrayerReminders,
-              icon: schedulingReminders ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Icon(remindersEnabled ? Icons.notifications_off : Icons.notifications_active),
-              label: Text(schedulingReminders ? 'جارٍ الإعداد...' : (remindersEnabled ? 'إيقاف التنبيهات' : 'تفعيل تنبيهات الصلاة')),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context, backgroundColor: navy, isScrollControlled: true,
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+                builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.all(20),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('مواقيت الصلاة', style: TextStyle(color: goldLight, fontSize: 21, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    ...times.map((t) => ListTile(
+                      leading: const Icon(Icons.access_time_rounded, color: goldLight),
+                      title: Text(t.key, style: const TextStyle(color: Colors.white)),
+                      trailing: Text(fmt(t.value), style: const TextStyle(color: goldLight, fontWeight: FontWeight.bold)),
+                    )),
+                  ]))),
+              ),
+              icon: const Icon(Icons.calendar_month_rounded), label: const Text('عرض جميع المواقيت'),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF08B85A),
+                foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
             )),
-            const Text('قد تتأخر التنبيهات قليلاً حسب إعدادات توفير الطاقة في الهاتف.',
-              style: TextStyle(fontSize: 11, color: Colors.black45)),
           ]),
         ),
-        const SizedBox(height: 12),
-        const Text('طريقة الحساب: رابطة العالم الإسلامي. يمكنك مراجعة الإعدادات المحلية حسب بلدك.',
-          style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.5)),
-      ],
+        const SizedBox(height: 19),
+        const Text('خدمات صلاتي', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 11),
+        GridView.count(crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.05,
+          children: [
+            tile(Icons.notifications_active_rounded, 'التنبيهات', () => showDialog<void>(
+              context: context, builder: (ctx) => AlertDialog(
+                title: const Text('تنبيهات الصلاة'), content: Text(reminderMessage),
+                actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+                  FilledButton(onPressed: () { Navigator.pop(ctx); _togglePrayerReminders(); },
+                    child: Text(remindersEnabled ? 'إيقاف' : 'تفعيل'))],
+              ))),
+            tile(Icons.auto_awesome_rounded, 'الأذكار', () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AdhkarPage()))),
+            tile(Icons.explore_rounded, 'القبلة', () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const InfoPage()))),
+            tile(Icons.calendar_month_rounded, 'التقويم الهجري', () => showDialog<void>(
+              context: context, builder: (ctx) => AlertDialog(
+                title: const Text('التاريخ الهجري'), content: Text(hijriDate),
+                actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('حسناً'))],
+              ))),
+            tile(Icons.settings_rounded, 'الإعدادات', () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsPage()))),
+            tile(Icons.widgets_rounded, 'المزيد', () => showModalBottomSheet<void>(
+              context: context, backgroundColor: navy,
+              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+              builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.all(20),
+                child: Column(mainAxisSize: MainAxisSize.min, children: const [
+                  Text('المزيد من صلاتي', style: TextStyle(color: goldLight, fontSize: 20, fontWeight: FontWeight.bold)),
+                  ListTile(leading: Icon(Icons.access_time, color: goldLight), title: Text('ساعة قابلة للتخصيص', style: TextStyle(color: Colors.white))),
+                  ListTile(leading: Icon(Icons.volume_up, color: goldLight), title: Text('أصوات الأذان والإقامة', style: TextStyle(color: Colors.white))),
+                  ListTile(leading: Icon(Icons.dark_mode, color: goldLight), title: Text('الوضع الليلي', style: TextStyle(color: Colors.white))),
+                ])))),
+          ]),
+        const SizedBox(height: 17),
+        Container(padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: const Color(0xCC0B2A59), borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: gold.withValues(alpha: .35))),
+          child: Row(children: [
+            const Icon(Icons.gps_fixed_rounded, color: goldLight), const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(message, style: const TextStyle(color: Colors.white, fontSize: 12)),
+              const SizedBox(height: 4),
+              const Text('تُحدّث المواقيت تلقائياً حسب موقعك', style: TextStyle(color: Colors.white60, fontSize: 11)),
+            ])),
+            IconButton(onPressed: busy ? null : _locate,
+              icon: const Icon(Icons.refresh_rounded, color: goldLight)),
+          ])),
+        const SizedBox(height: 15),
+        Container(padding: const EdgeInsets.symmetric(vertical: 17),
+          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF0D2B55), navy]),
+            borderRadius: BorderRadius.circular(18), border: Border.all(color: gold.withValues(alpha: .3))),
+          child: const Center(child: Text('☾  صلاتي نور الحياة  ☽',
+            style: TextStyle(color: goldLight, fontSize: 17, fontWeight: FontWeight.w900)))),
+      ]),
     );
   }
   String _duration(Duration d) => "${d.inHours.toString().padLeft(2, '0')}:${(d.inMinutes % 60).toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}";
