@@ -7,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -35,8 +36,10 @@ jobs:
           open(p,'w').write(s)
           PY
           cp pubspec.yaml /tmp/alsalawat_build/pubspec.yaml
-          rm -rf /tmp/alsalawat_build/lib
+          rm -rf /tmp/alsalawat_build/lib /tmp/alsalawat_build/assets
           cp -r lib /tmp/alsalawat_build/lib
+          cp -r assets /tmp/alsalawat_build/assets
+          test -s /tmp/alsalawat_build/assets/images/salaty_mosque_bg.png
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/layout /tmp/alsalawat_build/android/app/src/main/res/xml /tmp/alsalawat_build/android/app/src/main/res/drawable /tmp/alsalawat_build/android/app/src/main/kotlin/com/example/alsalawat
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/mipmap-anydpi-v26 /tmp/alsalawat_build/android/app/src/main/res/mipmap-anydpi /tmp/alsalawat_build/android/app/src/main/res/values
           mkdir -p /tmp/alsalawat_build/android/app/src/main/res/raw
