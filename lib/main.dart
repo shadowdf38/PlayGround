@@ -75,7 +75,7 @@ class HijriCalendarCard extends StatelessWidget {
           const SizedBox(height:5),
           Text('${h.day} ${_hijriMonths[h.month-1]}',style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:21,fontWeight:FontWeight.w900)),
           const SizedBox(height:2),
-          Text('${h.year} هـ',style:const TextStyle(color:const Color(0xFF0A1B3B),fontSize:17,fontWeight:FontWeight.bold)),
+          Text('${h.year} هـ',style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.bold)),
         ])),
         const Icon(Icons.auto_awesome,color:gold,size:22),
       ]));
@@ -577,7 +577,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
               const Text('موقعك الحالي', style: TextStyle(color: Color(0xFFD9E8E2), fontSize: 13)),
               const SizedBox(height: 5),
               Text(city, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: const Color(0xFF0A1B3B), fontSize: 19, fontWeight: FontWeight.bold)),
+                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Text(message, style: const TextStyle(color: Color(0xFFD2E1DC), fontSize: 12, height: 1.5)),
               const SizedBox(height: 10),
@@ -606,7 +606,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
             gradient: const LinearGradient(colors: [Color(0xFFFAE9BC), Color(0xFFE4C77D)],
               begin: Alignment.topLeft, end: Alignment.bottomRight),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFF0A1B3B), width: 1.5),
+            border: Border.all(color: Colors.white, width: 1.5),
             boxShadow: [BoxShadow(color: gold.withValues(alpha: .25), blurRadius: 18, offset: const Offset(0, 8))],
           ),
           child: Row(children: [
@@ -642,7 +642,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: active ? dark : const Color(0xFF0A1B3B),
+                color: active ? dark : Colors.white,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: active ? gold : const Color(0xFFE7E5DD), width: active ? 1.4 : 1),
                 boxShadow: [BoxShadow(color: dark.withValues(alpha: .07), blurRadius: 10, offset: const Offset(0, 4))],
@@ -661,7 +661,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 18),
         Container(padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: const Color(0xFF0A1B3B), borderRadius: BorderRadius.circular(20),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20),
             boxShadow: [BoxShadow(color: dark.withValues(alpha: .06), blurRadius: 12, offset: const Offset(0, 4))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('تنبيهات الصلاة', style: TextStyle(fontWeight: FontWeight.bold, color: dark, fontSize: 17)),
@@ -735,7 +735,7 @@ class _AdhkarPageState extends State<AdhkarPage>{
   ),
   const SizedBox(height:12),
   Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(color:green,borderRadius:BorderRadius.circular(22)),child:Column(children:[
-   const Text('عداد التسبيح',style:TextStyle(color:const Color(0xFF0A1B3B),fontSize:20)),
+   const Text('عداد التسبيح',style:TextStyle(color:Colors.white,fontSize:20)),
    Text('$count',style:const TextStyle(color:gold,fontSize:48,fontWeight:FontWeight.bold)),
    FilledButton(onPressed:_incrementCount,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:dark),child:const Text('سبّح')),
    TextButton(onPressed:_resetCount,child:const Text('تصفير العداد',style:TextStyle(color:Colors.white))),
@@ -821,9 +821,9 @@ class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
                 width: i % 3 == 0 ? 3 : 1.4, height: i % 3 == 0 ? 13 : 7,
                 decoration: BoxDecoration(color: i % 3 == 0 ? gold : Colors.white70, borderRadius: BorderRadius.circular(3))))),
             const Positioned(top: 28, child: Text('N', style: TextStyle(color: Color(0xFFFFE8AD), fontSize: 19, fontWeight: FontWeight.w900))),
-            const Positioned(right: 29, child: Text('E', style: TextStyle(color: const Color(0xFF0A1B3B), fontSize: 16, fontWeight: FontWeight.bold))),
-            const Positioned(bottom: 28, child: Text('S', style: TextStyle(color: const Color(0xFF0A1B3B), fontSize: 16, fontWeight: FontWeight.bold))),
-            const Positioned(left: 29, child: Text('W', style: TextStyle(color: const Color(0xFF0A1B3B), fontSize: 16, fontWeight: FontWeight.bold))),
+            const Positioned(right: 29, child: Text('E', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+            const Positioned(bottom: 28, child: Text('S', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
+            const Positioned(left: 29, child: Text('W', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold))),
             const Positioned(top: 58, child: Text('0°', style: TextStyle(color: Color(0xFFE8D6A6), fontSize: 10))),
             const Positioned(right: 57, child: Text('90°', style: TextStyle(color: Color(0xFFE8D6A6), fontSize: 10))),
             const Positioned(bottom: 58, child: Text('180°', style: TextStyle(color: Color(0xFFE8D6A6), fontSize: 10))),
@@ -832,7 +832,7 @@ class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
               shadows: [Shadow(color: Colors.black54, blurRadius: 9, offset: Offset(0, 4))]))
             else const Icon(Icons.explore_outlined, size: 94, color: Color(0xFFFFE8AD)),
             Container(width: 42, height: 42, decoration: BoxDecoration(shape: BoxShape.circle,
-              gradient: const LinearGradient(colors: [Color(0xFFFFE9AE), Color(0xFFD2A94F)]), border: Border.all(color: const Color(0xFF0A1B3B), width: 2),
+              gradient: const LinearGradient(colors: [Color(0xFFFFE9AE), Color(0xFFD2A94F)]), border: Border.all(color: Colors.white, width: 2),
               boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 8)]), child: const Icon(Icons.mosque_rounded, color: dark, size: 23)),
           ]))),
           const SizedBox(height: 17),
@@ -961,7 +961,7 @@ class _SettingsPageState extends State<SettingsPage> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A1B3B),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(23),
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         boxShadow: [BoxShadow(color: dark.withValues(alpha: .065), blurRadius: 16, offset: const Offset(0, 7))],
@@ -1000,7 +1000,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('تخصيص تجربتك', style: TextStyle(color: const Color(0xFF0A1B3B), fontSize: 22, fontWeight: FontWeight.w900)),
+            const Text('تخصيص تجربتك', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
             const SizedBox(height: 5),
             const Text('اضبط التطبيق بالطريقة التي تناسبك', style: TextStyle(color: Color(0xFFD5E6DF), fontSize: 12)),
           ])),
@@ -1127,7 +1127,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onPressed: _toggleIqamaPlayback,
             icon: Icon(_iqamaPlaying ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded),
             label: Text(_iqamaPlaying ? 'إيقاف الإقامة' : 'تشغيل الإقامة'),
-            style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: const Color(0xFF0A1B3B),
+            style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           )),
@@ -1145,7 +1145,7 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: checking ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : Icon(overlayEnabled ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded),
             label: Text(checking ? 'يرجى الانتظار...' : (overlayEnabled ? 'إيقاف الذكر العائم' : 'تفعيل الذكر العائم')),
-            style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: const Color(0xFF0A1B3B),
+            style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
           )),
           const SizedBox(height: 7),
@@ -1282,7 +1282,7 @@ class _ThreeDReliefTile extends StatelessWidget {
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       center: const Alignment(-.35, -.45),
-                      colors: [const Color(0xFF0A1B3B), light, deep],
+                      colors: [Colors.white, light, deep],
                     ),
                     border: Border.all(color: Colors.white.withValues(alpha: .85), width: 2),
                     boxShadow: [
@@ -1295,7 +1295,7 @@ class _ThreeDReliefTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 9),
                 Text(label, maxLines: 1, style: const TextStyle(
-                  color: const Color(0xFF0A1B3B), fontSize: 12, fontWeight: FontWeight.w900,
+                  color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900,
                   shadows: [Shadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 2))],
                 )),
               ],
@@ -1316,7 +1316,7 @@ class ClockCard extends StatelessWidget {
     if(style=='analog') return Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF123F83),dark]),borderRadius:BorderRadius.circular(24),border:Border.all(color:gold,width:1.2)),
       child:Row(children:[SizedBox(width:92,height:92,child:CustomPaint(painter:MiniClockPainter(now:now))),const SizedBox(width:18),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('الساعة الآن',style:TextStyle(color:Colors.white70,fontSize:13)),
-          Text(time,style:const TextStyle(color:const Color(0xFF0A1B3B),fontSize:32,fontWeight:FontWeight.w900)),Text(seconds+' ثانية',style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:12))]))]));
+          Text(time,style:const TextStyle(color:Colors.white,fontSize:32,fontWeight:FontWeight.w900)),Text(seconds+' ثانية',style:const TextStyle(color:Color(0xFFFFE7A7),fontSize:12))]))]));
     final neon=style=='neon', classic=style=='classic', large=style=='large', minimal=style=='minimal';
     final bg=neon?const Color(0xFF101B2C):(classic||minimal?const Color(0xFFF0EBDD):dark);
     final fg=(classic||minimal)?dark:Colors.white;
