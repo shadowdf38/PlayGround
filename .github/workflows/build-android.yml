@@ -118,7 +118,7 @@ jobs:
                   android:textColor="#FFFFFF" android:textSize="18sp" android:lineSpacingExtra="5dp"
                   android:fontFamily="serif"/>
               <TextView android:id="@+id/widget_footer" android:layout_width="match_parent"
-                  android:layout_height="wrap_content" android:text="اضغط لفتح تطبيق الصلوات"
+                  android:layout_height="wrap_content" android:text="اضغط لفتح تطبيق صلاتي"
                   android:textColor="#D8E9E3" android:textSize="11sp" android:gravity="center"/>
           </LinearLayout>
           EOF
@@ -276,8 +276,8 @@ jobs:
                       getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
                   }
                   val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                      Notification.Builder(this, "adhkar_overlay").setContentTitle("الصلوات").setContentText("الذكر العائم مفعّل").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setOngoing(true).build()
-                  else Notification.Builder(this).setContentTitle("الصلوات").setContentText("الذكر العائم مفعّل").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setOngoing(true).build()
+                      Notification.Builder(this, "adhkar_overlay").setContentTitle("صلاتي").setContentText("الذكر العائم في صلاتي مفعّل").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setOngoing(true).build()
+                  else Notification.Builder(this).setContentTitle("صلاتي").setContentText("الذكر العائم في صلاتي مفعّل").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setOngoing(true).build()
                   startForeground(701, notification)
               }
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -288,7 +288,7 @@ jobs:
               private fun showOverlay() {
                   if (card != null) return
                   windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-                  val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 16, 22, 12); setBackgroundColor(Color.rgb(6, 63, 53)) }
+                  val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 16, 22, 12); setBackgroundColor(Color.rgb(6, 27, 70)) }
                   val heading = TextView(this).apply { text = "ذِكرٌ يطمئن القلب"; textSize = 13f; setTextColor(Color.rgb(232, 203, 131)); gravity = Gravity.CENTER }
                   text = TextView(this).apply { textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, 10, 0, 10) }
                   val close = Button(this).apply { text = "إخفاء"; setOnClickListener { stopSelf() } }
