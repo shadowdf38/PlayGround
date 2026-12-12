@@ -16,7 +16,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 final ValueNotifier<String> clockStyle = ValueNotifier<String>('digital');
-final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier<ThemeMode>(ThemeMode.light);
+final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier<ThemeMode>(ThemeMode.dark);
 String selectedAdhanSound = 'adhan_beautiful';
 const List<String> iqamaPrayerKeys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const List<String> iqamaPrayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
@@ -32,7 +32,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   clockStyle.value = prefs.getString('clock_style') ?? 'digital';
-  appThemeMode.value = (prefs.getBool('dark_mode') ?? false) ? ThemeMode.dark : ThemeMode.light;
+  appThemeMode.value = (prefs.getBool('dark_mode') ?? true) ? ThemeMode.dark : ThemeMode.light;
   selectedAdhanSound = prefs.getString('adhan_sound') ?? 'adhan_beautiful';
   iqamaDelaysMinutes = List<int>.generate(5, (i) => prefs.getInt('iqama_delay_${iqamaPrayerKeys[i]}') ?? [20, 10, 10, 5, 10][i]);
   await _refreshAdhkarHomeWidget();
@@ -275,7 +275,7 @@ class PrayerNotificationManager {
 }
 
 
-const green = Color(0xFF082B63), dark = Color(0xFF061B46), gold = Color(0xFFD8B66A), cream = Color(0xFF07152F);
+const green = Color(0xFF082B63), dark = Color(0xFF061B46), gold = Color(0xFFD8B66A), cream = Color(0xFFF7F5EF);
 
 class AlsalawatApp extends StatelessWidget {
   const AlsalawatApp({super.key});
