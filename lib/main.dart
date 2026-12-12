@@ -485,8 +485,25 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
   Future<void> _loadReminderPreference() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    final enabled = prefs.getBool('prayer_reminders_enabled') ?? false;
+    // Prayer reminders are enabled by default; users can still turn them off.
+    final enabled = prefs.getBool('prayer_reminders_enabled') ?? true;
+    if (prefs.getBool('prayer_reminders_enabled') == null) {
+      await prefs.setBool('prayer_reminders_enabled', true);
+    }
     setState(() => remindersEnabled = enabled);
+    // Location may have finished loading before this preference did.
+    if (enabled && times.isNotEmpty) {
+      final latitude = prefs.getDouble('last_latitude');
+      final longitude = prefs.getDouble('last_longitude');
+      if (latitude != null && longitude != null) {
+        try {
+          final count = await PrayerNotificationManager.schedulePrayerReminders(latitude, longitude);
+          if (mounted) setState(() => reminderMessage = 'تم إعداد $count تنبيهاً للأيام السبعة القادمة.');
+        } catch (_) {
+          if (mounted) setState(() => reminderMessage = 'تعذر إعداد تنبيهات الصلاة؛ تحقق من إذن الإشعارات.');
+        }
+      }
+    }
   }
   Future<void> _togglePrayerReminders() async {
     if (schedulingReminders) return;
