@@ -263,7 +263,15 @@ class PrayerNotificationManager {
     );
   }
 
-  static Future<void> cancelPrayerReminders() => _plugin.cancelAll();
+  static Future<void> cancelPrayerReminders() async {
+    // Cancel only prayer and iqama alarms; preserve recurring adhkar reminders.
+    for (var day = 0; day < 7; day++) {
+      for (var i = 0; i < 5; i++) {
+        await _plugin.cancel(41000 + day * 10 + i);
+        await _plugin.cancel(42000 + day * 10 + i);
+      }
+    }
+  }
 }
 
 
@@ -493,9 +501,23 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         if (times.isEmpty) throw Exception('حدد موقعك أولاً لتكون المواقيت صحيحة.');
         final granted = await PrayerNotificationManager.requestPermission();
         if (!granted) throw Exception('اسمح للتطبيق بإرسال الإشعارات من إعدادات الهاتف.');
-        final position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
-        final count = await PrayerNotificationManager.schedulePrayerReminders(position.latitude, position.longitude);
         final prefs = await SharedPreferences.getInstance();
+        // Use the last confirmed coordinates first so scheduling works offline.
+        var latitude = prefs.getDouble('last_latitude');
+        var longitude = prefs.getDouble('last_longitude');
+        if (latitude == null || longitude == null) {
+          final position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 35),
+            ),
+          ).timeout(const Duration(seconds: 38));
+          latitude = position.latitude;
+          longitude = position.longitude;
+          await prefs.setDouble('last_latitude', latitude);
+          await prefs.setDouble('last_longitude', longitude);
+        }
+        final count = await PrayerNotificationManager.schedulePrayerReminders(latitude, longitude);
         await prefs.setBool('prayer_reminders_enabled', true);
         if (mounted) setState(() { remindersEnabled = true; reminderMessage = 'تم إعداد $count تنبيهاً للأيام السبعة القادمة. يتم تحديثها عند فتح التطبيق.'; });
       }
