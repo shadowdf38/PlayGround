@@ -584,20 +584,28 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         colors: [Color(0xFF071B3B), Color(0xFF092B5A), Color(0xFF031329)])),
       child: ListView(padding: const EdgeInsets.fromLTRB(17, 12, 17, 28), children: [
         Row(children: [
-          Container(width: 46, height: 46,
-            decoration: BoxDecoration(shape: BoxShape.circle,
-              gradient: const LinearGradient(colors: [Color(0xFFFFE8A5), Color(0xFFD49B35)]),
-              boxShadow: [BoxShadow(color: gold.withValues(alpha: .3), blurRadius: 13)]),
-            child: const Icon(Icons.nightlight_round, color: navy, size: 28)),
-          const SizedBox(width: 11),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('صلاتي', style: TextStyle(color: goldLight, fontSize: 29, fontWeight: FontWeight.w900)),
-            Text('رفيقك في كل صلاة', style: TextStyle(color: Colors.white70, fontSize: 12)),
-          ])),
+          IconButton(onPressed: () => showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+            title: const Text('تنبيهات صلاتي'), content: Text(reminderMessage),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
+          )), icon: const Icon(Icons.notifications_active_rounded, color: goldLight, size: 25)),
+          const Spacer(),
+          Column(children: [
+            Container(width: 58, height: 48,
+              decoration: BoxDecoration(
+                border: Border.all(color: gold, width: 2),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(30), bottom: Radius.circular(9)),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [Color(0xFF123F83), Color(0xFF06152F)]),
+                boxShadow: [BoxShadow(color: gold.withValues(alpha: .22), blurRadius: 14)]),
+              child: const Center(child: Icon(Icons.nightlight_round, color: goldLight, size: 27))),
+            const SizedBox(height: 2),
+            const Text('صلاتي', style: TextStyle(color: goldLight, fontSize: 30, fontWeight: FontWeight.w900,
+              shadows: [Shadow(color: Color(0xFFB87919), blurRadius: 10, offset: Offset(0, 3))])),
+            const Text('رفيقك في كل صلاة', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+          ]),
+          const Spacer(),
           IconButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage())),
             icon: const Icon(Icons.settings_rounded, color: Colors.white, size: 27)),
-          IconButton(onPressed: busy ? null : _locate,
-            icon: Icon(Icons.my_location_rounded, color: busy ? Colors.white38 : goldLight)),
         ]),
         const SizedBox(height: 15),
         Container(
@@ -623,7 +631,9 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
               colors: [Color(0xFF173F78), Color(0xFF071A3A), Color(0xFF041329)]),
             borderRadius: BorderRadius.circular(25), border: Border.all(color: gold.withValues(alpha: .8), width: 1.2),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 20, offset: const Offset(0, 8))]),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Stack(children: [
+            const Positioned.fill(child: CustomPaint(painter: PrayerMosquePainter())),
+            Padding(padding: const EdgeInsets.all(1), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('مواقيت الصلاة القادمة', style: TextStyle(color: Colors.white70, fontSize: 14)),
             const SizedBox(height: 9),
             if (next != null) Row(children: [
@@ -666,6 +676,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
                 foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
             )),
+            ]),
           ]),
         ),
         const SizedBox(height: 19),
@@ -721,8 +732,12 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         Container(padding: const EdgeInsets.symmetric(vertical: 17),
           decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF0D2B55), navy]),
             borderRadius: BorderRadius.circular(18), border: Border.all(color: gold.withValues(alpha: .3))),
-          child: const Center(child: Text('☾  صلاتي نور الحياة  ☽',
-            style: TextStyle(color: goldLight, fontSize: 17, fontWeight: FontWeight.w900)))),
+          child: SizedBox(height: 62, child: Stack(alignment: Alignment.center, children: [
+            const Positioned.fill(child: CustomPaint(painter: PrayerSkylinePainter())),
+            const Text('☾  صلاتي نور الحياة  ☽',
+              style: TextStyle(color: goldLight, fontSize: 17, fontWeight: FontWeight.w900,
+                shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
+          ]))),
       ]),
     );
   }
@@ -1391,4 +1406,80 @@ class MiniClockPainter extends CustomPainter {
     hand((now.hour % 12 + now.minute / 60) * math.pi / 6, r * .48, 4, dark); hand(now.minute * math.pi / 30, r * .68, 2.8, green); canvas.drawCircle(c, 4, Paint()..color = gold);
   }
   @override bool shouldRepaint(covariant MiniClockPainter oldDelegate) => oldDelegate.now.second != now.second;
+}
+
+
+class PrayerMosquePainter extends CustomPainter {
+  const PrayerMosquePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
+      begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0x443C6EA8), Color(0x00202C59), Color(0xAA020B1D)],
+    ).createShader(rect));
+    final glow = Paint()..shader = RadialGradient(colors: [
+      const Color(0x66F2B85C), const Color(0x003D5D92)
+    ]).createShader(Rect.fromCircle(center: Offset(size.width * .78, size.height * .72), radius: size.width * .52));
+    canvas.drawRect(rect, glow);
+    final silhouette = Paint()..color = const Color(0xCC07152E);
+    final goldLine = Paint()..color = const Color(0x99E6B95C)..style = PaintingStyle.stroke..strokeWidth = 1.1;
+    final baseY = size.height * .88;
+    canvas.drawRect(Rect.fromLTWH(0, baseY, size.width, size.height - baseY), silhouette);
+    void dome(double x, double w, double h) {
+      final p = Path()..moveTo(x - w / 2, baseY)..quadraticBezierTo(x - w * .42, baseY - h * .82, x, baseY - h)
+        ..quadraticBezierTo(x + w * .42, baseY - h * .82, x + w / 2, baseY)..close();
+      canvas.drawPath(p, silhouette);
+      canvas.drawPath(p, goldLine);
+      canvas.drawLine(Offset(x, baseY - h), Offset(x, baseY - h - 7), goldLine);
+      canvas.drawCircle(Offset(x, baseY - h - 8), 2, Paint()..color = const Color(0xFFE8BE69));
+    }
+    dome(size.width * .72, size.width * .27, size.height * .34);
+    dome(size.width * .31, size.width * .17, size.height * .22);
+    for (final x in [size.width * .12, size.width * .9]) {
+      canvas.drawRect(Rect.fromLTWH(x - 4, baseY - size.height * .37, 8, size.height * .37), silhouette);
+      canvas.drawRect(Rect.fromLTWH(x - 6, baseY - size.height * .29, 12, 4), goldLine);
+      canvas.drawRect(Rect.fromLTWH(x - 6, baseY - size.height * .37, 12, 4), goldLine);
+      final cap = Path()..moveTo(x - 6, baseY - size.height * .37)..lineTo(x, baseY - size.height * .43)..lineTo(x + 6, baseY - size.height * .37)..close();
+      canvas.drawPath(cap, silhouette);
+      canvas.drawLine(Offset(x, baseY - size.height * .43), Offset(x, baseY - size.height * .48), goldLine);
+    }
+    for (var i = 0; i < 24; i++) {
+      final x = (i * 37 % 101) / 101 * size.width;
+      final y = (i * 19 % 67) / 100 * size.height * .58;
+      canvas.drawCircle(Offset(x, y), i % 4 == 0 ? 1.5 : .8, Paint()..color = const Color(0x99FFFFFF));
+    }
+    final crescent = Offset(size.width * .83, size.height * .19);
+    canvas.drawCircle(crescent, 13, Paint()..color = const Color(0xFFFFD778));
+    canvas.drawCircle(crescent + const Offset(6, -4), 12, Paint()..color = const Color(0xFF10284D));
+  }
+  @override
+  bool shouldRepaint(covariant PrayerMosquePainter oldDelegate) => false;
+}
+
+class PrayerSkylinePainter extends CustomPainter {
+  const PrayerSkylinePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = const Color(0xFF020D20);
+    final y = size.height * .78;
+    canvas.drawRect(Rect.fromLTWH(0, y, size.width, size.height - y), p);
+    for (var i = 0; i < 13; i++) {
+      final x = size.width * i / 12;
+      final w = size.width / 18;
+      canvas.drawRect(Rect.fromLTWH(x, y - (i % 3) * 5, w, size.height - y + 5), p);
+      if (i % 2 == 0) {
+        final dome = Path()..moveTo(x - 2, y)..quadraticBezierTo(x + w / 2, y - 15 - (i % 3) * 3, x + w + 2, y)..close();
+        canvas.drawPath(dome, p);
+        canvas.drawLine(Offset(x + w / 2, y - 17 - (i % 3) * 3), Offset(x + w / 2, y - 23 - (i % 3) * 3),
+          Paint()..color = const Color(0xFFD8B66A)..strokeWidth = 1);
+      }
+    }
+    final stars = Paint()..color = const Color(0xFFFFD778);
+    for (var i = 0; i < 16; i++) {
+      canvas.drawCircle(Offset((i * 47 % 97) / 97 * size.width, (i * 13 % 45) / 100 * size.height), 1, stars);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant PrayerSkylinePainter oldDelegate) => false;
 }
