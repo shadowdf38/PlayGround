@@ -719,16 +719,16 @@ class _AdhkarPageState extends State<AdhkarPage>{
  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
   const Text('الأذكار والتسبيح',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:dark)),
   for(final entry in groups.entries) Card(
-   color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 12),
+   color: Theme.of(context).colorScheme.surface, elevation: 0, margin: const EdgeInsets.only(bottom: 12),
    child: Padding(padding: const EdgeInsets.all(16), child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-     Text(entry.key, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: dark)),
+     Text(entry.key, style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)), 
      const SizedBox(height: 10),
      for(final z in entry.value) Container(
       margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(14)),
-      child: Text(z, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, height: 1.9, color: dark)),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
+      child: Text(z, textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.9, color: Theme.of(context).colorScheme.onSurface)),
      ),
     ],
    )),
@@ -843,7 +843,7 @@ class _InfoPageState extends State<InfoPage> with WidgetsBindingObserver {
             textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
         ])),
       const SizedBox(height: 16),
-      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22),
+      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(22),
         border: Border.all(color: const Color(0xFFE8E1D1)), boxShadow: [BoxShadow(color: dark.withValues(alpha: .07), blurRadius: 14, offset: const Offset(0, 5))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [Icon(Icons.my_location_rounded, color: green), SizedBox(width: 8),
@@ -963,7 +963,7 @@ class _SettingsPageState extends State<SettingsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: const Color(0xFFE9E5D9)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         boxShadow: [BoxShadow(color: dark.withValues(alpha: .065), blurRadius: 16, offset: const Offset(0, 7))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -976,9 +976,9 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Icon(icon, color: gold, size: 22)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: dark)),
+            Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurface)), 
             const SizedBox(height: 2),
-            Text(subtitle, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+            Text(subtitle, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)), 
           ])),
         ]),
         const SizedBox(height: 15),
