@@ -311,7 +311,7 @@ class _MainScreenState extends State<MainScreen> {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       body: SafeArea(child: IndexedStack(index: tab, children: const [PrayerPage(), AdhkarPage(), InfoPage(), SettingsPage()])),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: tab == 0 ? null : SafeArea(
         top: false,
         child: Container(
           margin: const EdgeInsets.fromLTRB(14, 4, 14, 12),
