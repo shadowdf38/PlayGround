@@ -562,7 +562,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
     Widget tile(IconData icon, String label, VoidCallback action) => InkWell(
       onTap: action, borderRadius: BorderRadius.circular(19),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 5),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
         decoration: BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFF174780), Color(0xFF06152F), Color(0xFF030D20)],
             begin: Alignment.topLeft, end: Alignment.bottomRight),
@@ -572,7 +572,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
             BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: goldLight, size: 29), const SizedBox(height: 8),
+          Icon(icon, color: goldLight, size: 26), const SizedBox(height: 5),
           Text(label, textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
