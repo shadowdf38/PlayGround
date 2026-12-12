@@ -591,14 +591,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
           )), icon: const Icon(Icons.notifications_active_rounded, color: goldLight, size: 25)),
           const Spacer(),
           Column(children: [
-            Container(width: 72, height: 58,
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFFFD778), width: 2.2),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(38), bottom: Radius.circular(13)),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                  colors: [Color(0xFF164B91), Color(0xFF04132E)]),
-                boxShadow: [BoxShadow(color: gold.withValues(alpha: .38), blurRadius: 20, spreadRadius: 1)]),
-              child: const Center(child: Icon(Icons.nightlight_round, color: Color(0xFFFFD778), size: 35))),
+            SizedBox(width: 82, height: 82, child: CustomPaint(painter: GoldenMosqueLogoPainter())),
             const SizedBox(height: 3),
             const Text('صلاتي', style: TextStyle(color: Color(0xFFFFD778), fontSize: 36, letterSpacing: 1.2, fontWeight: FontWeight.w900,
               shadows: [Shadow(color: Color(0xFFB87919), blurRadius: 12, offset: Offset(1, 4))])),
@@ -614,14 +607,18 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
           decoration: BoxDecoration(color: const Color(0xCC0B2A59),
             borderRadius: BorderRadius.circular(19), border: Border.all(color: gold.withValues(alpha: .55))),
           child: Row(children: [
-            const Icon(Icons.calendar_month_rounded, color: goldLight, size: 27),
-            const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(hijriDate, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-              const SizedBox(height: 3),
-              Text(gregorianDate, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(hijriDate, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+              const SizedBox(height: 4),
+              const Text('التاريخ الهجري', style: TextStyle(color: Colors.white60, fontSize: 10)),
             ])),
-            const Icon(Icons.auto_awesome, color: goldLight, size: 20),
+            const Icon(Icons.calendar_month_rounded, color: goldLight, size: 29),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(gregorianDate, textAlign: TextAlign.end, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+              const SizedBox(height: 4),
+              const Text('التاريخ الميلادي', style: TextStyle(color: Colors.white60, fontSize: 10)),
+            ])),
           ]),
         ),
         const SizedBox(height: 17),
@@ -633,7 +630,15 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
             borderRadius: BorderRadius.circular(25), border: Border.all(color: gold.withValues(alpha: .8), width: 1.2),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 20, offset: const Offset(0, 8))]),
           child: Stack(children: [
-            Positioned.fill(child: Opacity(opacity: .62, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('assets/images/salaty_mosque_bg.png', fit: BoxFit.cover)))),
+            Positioned(left: 0, right: 0, bottom: 0, height: 132,
+              child: Opacity(opacity: .78, child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset('assets/images/salaty_mosque_bg.png', fit: BoxFit.cover)))),
+            Positioned(left: 0, right: 0, bottom: 0, height: 132,
+              child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [navy.withValues(alpha: .05), navy.withValues(alpha: .76)]))))),
             Padding(padding: const EdgeInsets.all(1), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('مواقيت الصلاة القادمة', style: TextStyle(color: Colors.white70, fontSize: 14)),
             const SizedBox(height: 9),
@@ -684,7 +689,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
         const Text('خدمات صلاتي', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
         const SizedBox(height: 11),
         GridView.count(crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.05,
+          mainAxisSpacing: 12, crossAxisSpacing: 10, childAspectRatio: 1.34,
           children: [
             tile(Icons.access_time_filled_rounded, 'مواقيت الصلاة', () => showModalBottomSheet<void>(
               context: context, backgroundColor: navy, isScrollControlled: true,
@@ -1455,6 +1460,48 @@ class PrayerMosquePainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant PrayerMosquePainter oldDelegate) => false;
+}
+
+class GoldenMosqueLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final goldPaint = Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFFFFF0BD), Color(0xFFE6B95D), Color(0xFF9B6926)],
+    ).createShader(Offset.zero & size);
+    final glow = Paint()..color = const Color(0x55E6B95D)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
+    final cx = size.width / 2, base = size.height * .88;
+    final dome = Path()
+      ..moveTo(size.width * .24, base)
+      ..quadraticBezierTo(size.width * .27, size.height * .45, cx, size.height * .40)
+      ..quadraticBezierTo(size.width * .73, size.height * .45, size.width * .76, base)
+      ..close();
+    canvas.drawPath(dome, glow);
+    canvas.drawPath(dome, goldPaint);
+    final minaret = Paint()..shader = goldPaint.shader;
+    for (final x in [size.width * .15, size.width * .85]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(x - 3, size.height * .40, 6, size.height * .48), const Radius.circular(2)), minaret);
+      canvas.drawRect(Rect.fromLTWH(x - 6, size.height * .49, 12, 3), minaret);
+      final cap = Path()..moveTo(x - 5, size.height * .40)..lineTo(x, size.height * .29)..lineTo(x + 5, size.height * .40)..close();
+      canvas.drawPath(cap, minaret);
+    }
+    final arch = Path()
+      ..moveTo(size.width * .39, base)
+      ..lineTo(size.width * .39, size.height * .69)
+      ..quadraticBezierTo(cx, size.height * .49, size.width * .61, size.height * .69)
+      ..lineTo(size.width * .61, base)..close();
+    canvas.drawPath(arch, Paint()..color = const Color(0xFF061B46));
+    canvas.drawPath(arch, Paint()..color = const Color(0xFFFFE7A2)..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    canvas.drawLine(Offset(cx, size.height * .40), Offset(cx, size.height * .27), minaret);
+    canvas.drawCircle(Offset(cx, size.height * .245), size.width * .035, minaret);
+    final crescentCenter = Offset(size.width * .73, size.height * .20);
+    canvas.drawCircle(crescentCenter, size.width * .105, goldPaint);
+    canvas.drawCircle(crescentCenter + Offset(size.width * .055, -size.height * .025), size.width * .095,
+      Paint()..color = const Color(0xFF071B3B));
+  }
+  @override
+  bool shouldRepaint(covariant GoldenMosqueLogoPainter oldDelegate) => false;
 }
 
 class PrayerSkylinePainter extends CustomPainter {
