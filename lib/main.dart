@@ -1154,12 +1154,12 @@ class _SettingsPageState extends State<SettingsPage> {
       _panel(icon: Icons.widgets_rounded, title: 'ويدجت الشاشة الرئيسية',
         subtitle: 'شاهد الذكر دون فتح التطبيق',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('أضف ويدجت الصلوات من قائمة الأدوات في هاتفك.', style: TextStyle(fontSize: 13, height: 1.5)),
+          const Text('أضف ويدجت صلاتي من قائمة الأدوات في هاتفك.', style: TextStyle(fontSize: 13, height: 1.5)),
           const SizedBox(height: 9),
           OutlinedButton.icon(
             onPressed: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
               title: const Text('إضافة ويدجت الأذكار'),
-              content: const Text('اضغط مطولاً على مكان فارغ في الشاشة الرئيسية، ثم اختر الأدوات أو Widgets، وابحث عن «الصلوات» وأضف البطاقة.'),
+              content: const Text('اضغط مطولاً على مكان فارغ في الشاشة الرئيسية، ثم اختر الأدوات أو Widgets، وابحث عن «صلاتي» وأضف البطاقة.'),
               actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
             )),
             icon: const Icon(Icons.add_to_home_screen_rounded), label: const Text('طريقة الإضافة'),
@@ -1170,7 +1170,7 @@ class _SettingsPageState extends State<SettingsPage> {
         child: const Row(children: [
           Icon(Icons.verified_user_rounded, color: green),
           SizedBox(width: 10),
-          Expanded(child: Text('تطبيق الصلوات — خصوصيتك وراحتك أولويتنا.', style: TextStyle(color: dark, fontSize: 12, fontWeight: FontWeight.w600))),
+          Expanded(child: Text('تطبيق صلاتي — خصوصيتك وراحتك أولويتنا.', style: TextStyle(color: dark, fontSize: 12, fontWeight: FontWeight.w600))),
         ])),
     ]);
   }
