@@ -632,7 +632,7 @@ class _PrayerPageState extends State<PrayerPage> with WidgetsBindingObserver {
             borderRadius: BorderRadius.circular(25), border: Border.all(color: gold.withValues(alpha: .8), width: 1.2),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .28), blurRadius: 20, offset: const Offset(0, 8))]),
           child: Stack(children: [
-            const Positioned.fill(child: CustomPaint(painter: PrayerMosquePainter())),
+            Positioned.fill(child: Opacity(opacity: .62, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('assets/images/salaty_mosque_bg.png', fit: BoxFit.cover)))),
             Padding(padding: const EdgeInsets.all(1), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('مواقيت الصلاة القادمة', style: TextStyle(color: Colors.white70, fontSize: 14)),
             const SizedBox(height: 9),
